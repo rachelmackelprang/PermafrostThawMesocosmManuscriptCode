@@ -1,0 +1,1110 @@
+---
+title: "Permafrost thaw: KEGG genes"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+## Load libraries and set themes
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+```{r}
+
+#load libraries
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+
+library(ggplot2)
+library(readxl)
+library(pheatmap)
+library(PMCMRplus)
+
+shhh(library(coin, warn.conflicts = FALSE))
+shhh(library(rstatix, warn.conflicts=FALSE))
+shhh(library(tidyverse, warn.conflicts=FALSE))
+shhh(library(phyloseq, warn.conflicts=FALSE))
+shhh(library(vegan))
+shhh(library(DESeq2))
+
+#Some ggplot2 theming
+theme_set(theme_bw()) 
+
+set.seed(42)
+```
+
+## Functions
+
+```{r}
+#---------------------------
+# permdisp function
+#---------------------------
+
+run_permdisp <- function(dist_obj, meta_df, group_var, permutations = 9999) {
+  group <- droplevels(as.factor(meta_df[[group_var]]))
+  
+  bd <- betadisper(dist_obj, group = group)
+  perm <- permutest(bd, permutations = permutations)
+  
+  summary_df <- data.frame(
+    Factor = group_var,
+    Df = perm$tab[1, "Df"],
+    SumSq = perm$tab[1, "Sum Sq"],
+    MeanSq = perm$tab[1, "Mean Sq"],
+    F_value = perm$tab[1, "F"],
+    P_value = perm$tab[1, "Pr(>F)"],
+    row.names = NULL
+  )
+  
+  distances_df <- data.frame(
+    SampleID = rownames(meta_df),
+    Factor = group_var,
+    Group = group,
+    DistanceToCentroid = bd$distances,
+    row.names = NULL
+  )
+  
+  list(
+    betadisper = bd,
+    permutest = perm,
+    summary = summary_df,
+    distances = distances_df
+  )
+}
+
+```
+
+
+## Import data and create phyloseq object
+
+```{r}
+#---------------------------
+# Import and format metadata
+#---------------------------
+
+meta<-read_tsv("../Data/meta_final.txt",
+               show_col_types = FALSE)
+
+# change anything of type chr to a factor. Make the first column into row names
+meta<-meta %>% as.data.frame() %>% 
+ mutate_if(sapply(meta, is.character), as.factor) %>% 
+ column_to_rownames('SampleID')
+
+SDATA<-sample_data(meta)
+
+# import kegg counts
+kegg.counts<-read_tsv("../Data/kegg_counts.txt",
+                      show_col_types=FALSE)
+
+kegg.counts<-kegg.counts %>% 
+            as.data.frame() %>% 
+            column_to_rownames("KEGG")
+
+# create phyloseq object 
+OTU<-otu_table(kegg.counts, taxa_are_rows=TRUE)
+kegg.physeq<-phyloseq(OTU,SDATA)
+
+
+
+```
+
+
+## Rarify 
+
+```{r}
+
+#filter low abundance genes (observed fewer than 1000 times across all samples)
+kegg.physeq.f<-prune_taxa(taxa_sums(kegg.physeq) > 999, kegg.physeq)
+
+#Rarify
+physeq_f_rare<-rarefy_even_depth(kegg.physeq.f, rngseed=42)
+
+#extract count data
+physeq_f_rare_counts<-as.data.frame(t(otu_table(physeq_f_rare)))
+
+```
+
+## Ordinations
+
+### 2w/2m ordinations
+
+```{r}
+
+#---------------------------
+# Select samples to keep and remove low abundance genes
+#---------------------------
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_cis_trans<-subset_samples(physeq_f_rare,
+                                      Type %in% types_to_keep)
+
+# keep genes with counts >499 in more than 10% of samples. 
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>499) > (0.1*length(x)), TRUE)
+
+
+#---------------------------
+# Ordination/plotting
+#---------------------------
+
+# bray-curtis/nmds
+ord_bray_rare_cis_trans.nmds<-ordinate(physeq_rare_cis_trans, "NMDS", "bray")
+
+colors <- c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")
+
+# plot
+p <- plot_ordination(
+  physeq_rare_cis_trans, ord_bray_rare_cis_trans.nmds,
+  color = "SoilType", shape = "CommSource"
+)
+
+p$layers <- list()  
+p +
+  # main layer
+  geom_point(
+    aes(fill = ifelse(Timepoint == "2w", "white", as.character(SoilType))),
+    size = 5, alpha = 0.75, stroke = 1.1 ) +
+  scale_shape_manual(values = c(AL = 21, H = 24, P = 22), name = "Community source") +
+  scale_color_manual(values = colors, name = "Soil origin") +
+  scale_fill_manual(
+    name   = "Time point",
+    values = c(colors, white = "white", `2w` = "white", `2m` = "#4D4D4D"),
+    breaks = c("2w", "2m"),
+    labels = c("2w", "2m")) +
+  # legend layer
+  geom_point(
+    aes(fill = Timepoint),
+    shape = 21, size = 0.001, alpha = 0,   # invisible on panel
+    show.legend = TRUE) +
+  
+  # make legend glyphs visible & smaller
+  guides(
+    fill  = guide_legend(override.aes = list(
+              shape = 21, size = 3, color = "black", stroke = 0.9, alpha = 1
+            )),
+    shape = guide_legend(override.aes = list(size = 3, stroke = 0.9)),
+    color = guide_legend(override.aes = list(size = 3))) +
+  ggtitle("KEGG genes") +
+  theme(panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) 
+  
+```
+
+## PERMANOVA
+
+### 2w/2m permanova
+```{r}
+#---------------------------
+# Select samples to keep and remove low abundance genes
+#---------------------------
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_cis_trans<-subset_samples(physeq_f_rare,  Type %in% types_to_keep)
+
+
+# keep genes with counts >499 in more than 10% of samples.
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>499) > (0.1*length(x)), TRUE)
+
+#extract count data
+counts_rare_cis_trans<-otu_table(t(physeq_rare_cis_trans))
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_cis_trans))
+meta_cis_trans<-meta[common.ids,]
+counts_rare_cis_trans<-counts_rare_cis_trans[common.ids,]
+
+#drop extra levels
+meta_cis_trans<-droplevels(meta_cis_trans)
+
+# compute bray-curtis distance
+bray_2w_2m<-counts_rare_cis_trans %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+# permanova
+
+
+set.seed(42)
+adonis2(formula=bray_2w_2m ~ Timepoint*SoilType*CommSource, 
+        data = meta_cis_trans, 
+        permutations = 9999,
+        by="terms"
+        )
+
+```
+
+### 2w/2m permdisp
+```{r}
+#---------------------------
+# Run PERMDISP to determine if there are differences in multivariate
+# dispersion between soils/inoculum/timepoints
+#---------------------------
+
+# Note: requires data filtered & formatted from previous block (2w/2m permanova)
+meta_cis_trans <- meta_cis_trans %>%
+  mutate(
+    SoilType = droplevels(as.factor(SoilType)),
+    Timepoint = droplevels(as.factor(Timepoint)),
+    CommSource = droplevels(as.factor(CommSource))
+  )
+
+
+#---------------------------
+# Run PERMDISP tests
+#---------------------------
+
+pd_soil_2w_2m <- run_permdisp(bray_2w_2m, meta_cis_trans, "SoilType")
+pd_time_2w_2m <- run_permdisp(bray_2w_2m, meta_cis_trans, "Timepoint")
+pd_comm_2w_2m <- run_permdisp(bray_2w_2m, meta_cis_trans, "CommSource")
+
+# Combine summary results
+permdisp_summary_2w_2m <- bind_rows(
+  pd_soil_2w_2m$summary,
+  pd_time_2w_2m$summary,
+  pd_comm_2w_2m$summary,
+)
+
+permdisp_summary_2w_2m
+
+
+```
+
+
+
+### 2w permanova 
+```{r}
+#---------------------------
+# Select samples to keep and remove low abundance genes
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+physeq_rare_gh_cis_trans_2w<-subset_samples(physeq_f_rare,  
+                                         Type %in% types_to_keep & 
+                                         Timepoint=="2w")
+
+# keep genes with counts >499 in more than 10% of samples. 
+physeq_rare_gh_cis_trans_2w<-filter_taxa(physeq_rare_gh_cis_trans_2w, 
+                                      function(x) sum(x>499) > (0.1*length(x)), 
+                                      TRUE)
+
+# extract count data
+counts_rare_gh_cis_trans_2w<-otu_table(t(physeq_rare_gh_cis_trans_2w))
+
+
+# extract samples from metadata
+# Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), rownames(counts_rare_gh_cis_trans_2w))
+meta_cis_trans_2w<-meta[common.ids,]
+counts_rare_gh_cis_trans_2w<-counts_rare_gh_cis_trans_2w[common.ids,]
+
+# drop levels
+meta_cis_trans_2w<-droplevels(meta_cis_trans_2w)
+
+# bray-curtis dist
+bray_gh_cis_trans_2w<-counts_rare_gh_cis_trans_2w %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+# PERMANOVA
+
+set.seed(42)
+adonis2(formula=bray_gh_cis_trans_2w ~ 
+                SoilType*CommSource, 
+        data = meta_cis_trans_2w, 
+        permutations = 9999,
+        by="terms")
+
+    
+```
+
+
+
+### 2m permanova
+```{r}
+#---------------------------
+# Select samples to keep, remove low abundance genes, data formatting
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+physeq_rare_gh_cis_trans_2m<-subset_samples(physeq_f_rare,  
+                                         Type %in% types_to_keep & 
+                                         Timepoint=="2m")
+
+#keep genes with counts >499 in more than 10% of samples.
+physeq_rare_gh_cis_trans_2m<-filter_taxa(physeq_rare_gh_cis_trans_2m, 
+                                      function(x) sum(x>499) > (0.1*length(x)), 
+                                      TRUE)
+
+# extract count data
+counts_rare_gh_cis_trans_2m<-otu_table(t(physeq_rare_gh_cis_trans_2m))
+
+
+# extract samples from metadata
+# Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), rownames(counts_rare_gh_cis_trans_2m))
+meta_cis_trans_2m<-meta[common.ids,]
+counts_rare_gh_cis_trans_2m<-counts_rare_gh_cis_trans_2m[common.ids,]
+
+# drop levels
+meta_cis_trans_2m<-droplevels(meta_cis_trans_2m)
+
+#---------------------------
+# calculate distance matrix, perform permanova
+#---------------------------
+
+# bray-curtis dist
+bray_gh_cis_trans_2m<-counts_rare_gh_cis_trans_2m %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+# PERMANOVA
+# 
+set.seed(42)
+adonis2(formula=bray_gh_cis_trans_2m ~ 
+                SoilType*CommSource, 
+        data = meta_cis_trans_2m, 
+        permutations = 9999,
+        by="terms")
+
+
+```
+## DESeq2 & heatmaps
+
+### 2w deseq2
+```{r}
+
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+soils_to_keep<-c("AL", "H", "P")
+
+physeq_raw_AHP_2w<-subset_samples(kegg.physeq.f, 
+                              SoilType %in% soils_to_keep & 
+                              Type %in% types_to_keep & 
+                              Timepoint == "2w")
+
+
+# keep genes with counts >499 in more than 10% of samples.
+physeq_raw_AHP_2w<-filter_taxa(physeq_raw_AHP_2w, 
+                            function(x) sum(x>499) > (0.1*length(x)), TRUE)
+
+# extract count data. 
+counts_raw_AHP_2w<-as.data.frame(otu_table(physeq_raw_AHP_2w))
+
+# Lineup sample IDs/metadata 
+common.ids<-intersect(rownames(meta), colnames(counts_raw_AHP_2w))
+counts_raw_AHP_2w<-counts_raw_AHP_2w[,common.ids]
+meta_raw_AHP_2w<-meta[common.ids,]
+
+# drop levels
+meta_raw_AHP_2w<-droplevels(meta_raw_AHP_2w)
+
+#---------------------------
+# Run DESeq2 and extract results
+#---------------------------
+
+# model matrix
+dds_AHP_2w<-DESeqDataSetFromMatrix(
+      countData = counts_raw_AHP_2w, 
+      colData = meta_raw_AHP_2w, 
+      design =~ CommSource+SoilType)
+
+# Take a look at the model matrix
+dds_AHP_2w_model.matrix<-model.matrix(~SoilType, data=meta_raw_AHP_2w)
+
+# run deseeq2
+dds_AHP_2w<-DESeq(dds_AHP_2w)
+
+# specify cutoffs
+padj_cutoff = 0.05
+fold_change_cutoff = 2
+
+# extract results
+res_dds_AH_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "AL", "H"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+
+
+res_dds_AP_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "AL", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+res_dds_HP_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "H", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+
+# extract significant results
+df_sig_res_dds_AH_2w <- res_dds_AH_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+  
+
+df_sig_res_dds_AP_2w <- res_dds_AP_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+
+df_sig_res_dds_HP_2w <- res_dds_HP_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+
+
+
+# get list of genes that are significant in at least one pairwise comparison
+
+dag_sig_AHP_2w<-union(union(df_sig_res_dds_AH_2w$kegg_genes,
+                         df_sig_res_dds_AP_2w$kegg_genes),
+                     df_sig_res_dds_HP_2w$kegg_genes)
+
+
+# gets a results table that only has sig genes (all comparisons) 
+# note that it doesn't matter that we grabbed the AP table. 
+# we could have used the other ones
+
+df_sig_res_dds_AHP_2w<-res_dds_AP_2w %>%
+            data.frame() %>%
+            rownames_to_column(var="kegg_genes") %>%
+            filter(kegg_genes %in% dag_sig_AHP_2w)
+         
+
+```
+
+
+### 2w heatmap of differentially abundant genes
+
+```{r}
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+soils_to_keep<-c("AL", "H", "P")
+
+physeq_rare_AHP_2w<-subset_samples(physeq_f_rare, 
+                              SoilType %in% soils_to_keep & 
+                              Type %in% types_to_keep & 
+                              Timepoint == "2w")
+
+#extract count data. 
+counts_rare_AHP_2w<-as.data.frame(otu_table(physeq_rare_AHP_2w))
+filt_counts_rare_AHP_2w <- counts_rare_AHP_2w 
+
+
+# reorder samples for pretty plotting
+sample_order_2w<-c(
+                   "AL_AL_S1_P2", "AL_AL_S2_P2", "AL_AL_S3_P2",
+                   "H_AL_S1_P1", "H_AL_S2_P1", "H_AL_S3_P1",   
+                  "P_AL_S2_P2", "P_AL_S1_P2","P_AL_S3_P2",   
+                  "AL_H_S2_P1", "AL_H_S1_P1","AL_H_S3_P1",  
+                    "H_H_S1_P1","H_H_S3_P1", "H_H_S2_P1",
+                    "P_H_S1_P2","P_H_S2_P2", "P_H_S3_P2",
+                   "AL_P_S3_P2", "AL_P_S1_P2" ,
+                     "H_P_S1_P1", "H_P_S3_P1","H_P_S2_P1", 
+                   "P_P_S1_P2", "P_P_S2_P2", "P_P_S3_P2"
+                   )
+
+reorder_counts_rare_AHP_2w<-filt_counts_rare_AHP_2w[,sample_order_2w]
+
+# select only the diff abund genes from deseq2
+forheatmap_genes_2w<-reorder_counts_rare_AHP_2w[dag_sig_AHP_2w,]
+forheatmap_cleaned_2w <- forheatmap_genes_2w[!apply(forheatmap_genes_2w, 
+                                                 1, function(x) all(is.na(x))), ]
+#-----------------
+# generate heatmap
+#----------------
+
+#heatmap colors
+colfunc <- colorRampPalette(
+    c("white", "snow", "#ccffcc", "dodgerblue","blue", "mediumblue"))
+
+hmcol<-colfunc(50)
+
+heatmap_2w<-pheatmap(forheatmap_cleaned_2w, 
+         scale="row",
+         color=hmcol,
+         cluster_cols=F,
+         clustering_method="ward.D2",
+         cutree_rows = 2,
+         show_rownames = FALSE,
+         show_colnames = TRUE,
+         cluster_rows=T,
+         fontsize = 8,
+         treeheight_row = 0,
+         cellheight = 0.1,
+         cellwidth = 6,
+         border_color = "NA")
+
+```
+
+### 2m deseq2
+```{r}
+
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+soils_to_keep<-c("AL", "H", "P")
+
+physeq_raw_AHP_2m<-subset_samples(kegg.physeq.f, 
+                              SoilType %in% soils_to_keep & 
+                              Type %in% types_to_keep & 
+                              Timepoint == "2m")
+
+
+# keep genes with counts >499 in more than 10% of samples. 
+physeq_raw_AHP_2m<-filter_taxa(physeq_raw_AHP_2m, 
+                            function(x) sum(x>499) > (0.1*length(x)), TRUE)
+
+# extract count data. 
+counts_raw_AHP_2m<-as.data.frame(otu_table(physeq_raw_AHP_2m))
+
+# Lineup sample IDs/metadata 
+common.ids<-intersect(rownames(meta), colnames(counts_raw_AHP_2m))
+counts_raw_AHP_2m<-counts_raw_AHP_2m[,common.ids]
+meta_raw_AHP_2m<-meta[common.ids,]
+
+# drop levels
+meta_raw_AHP_2m<-droplevels(meta_raw_AHP_2m)
+
+#---------------------------
+# Run DESeq2 and extract results
+#---------------------------
+
+# model matrix
+dds_AHP_2m<-DESeqDataSetFromMatrix(
+      countData = counts_raw_AHP_2m, 
+      colData = meta_raw_AHP_2m, 
+      design =~ CommSource+SoilType)
+
+# Take a look at the model matrix
+dds_AHP_2m_model.matrix<-model.matrix(~SoilType, data=meta_raw_AHP_2m)
+
+# run deseeq2
+dds_AHP_2m<-DESeq(dds_AHP_2m)
+
+# specify cutoffs
+padj_cutoff = 0.05
+fold_change_cutoff = 2
+
+# extract results
+res_dds_AH_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "AL", "H"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+
+
+res_dds_AP_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "AL", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+res_dds_HP_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "H", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff)
+                      )
+
+
+# extract significant results
+df_sig_res_dds_AH_2m <- res_dds_AH_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+
+
+df_sig_res_dds_AP_2m <- res_dds_AP_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+
+df_sig_res_dds_HP_2m <- res_dds_HP_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="kegg_genes")
+
+
+# get list of genes that are significant in at least one pairwise comparison
+
+dag_sig_AHP_2m<-union(union(df_sig_res_dds_AH_2m$kegg_genes,
+                         df_sig_res_dds_AP_2m$kegg_genes),
+                     df_sig_res_dds_HP_2m$kegg_genes)
+
+
+# gets a results table that only has sig CAZYs (all comparisons) 
+# note that it doesn't matter that we grabbed the AP table. 
+# we could have used the other ones
+
+df_sig_res_dds_AHP_2m<-res_dds_AP_2m %>%
+            data.frame() %>%
+            rownames_to_column(var="kegg_genes") %>%
+            filter(kegg_genes %in% dag_sig_AHP_2m)
+         
+
+```
+
+### 2m heatmap of differentially abundant genes
+
+```{r}
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep<-c("Trans", "Cis")
+soils_to_keep<-c("AL", "H", "P")
+
+physeq_rare_AHP_2m<-subset_samples(physeq_f_rare, 
+                              SoilType %in% soils_to_keep & 
+                              Type %in% types_to_keep & 
+                              Timepoint == "2m")
+
+#extract count data. 
+counts_rare_AHP_2m<-as.data.frame(otu_table(physeq_rare_AHP_2m))
+
+# reorder samples for pretty plotting
+sample_order_2m<-c(
+                   "AL_AL_S1_P3", "AL_AL_S2_P3", "AL_AL_S3_P4",
+                   "H_AL_S1_P3", "H_AL_S2_P3", "H_AL_S3_P3",   
+                   "P_AL_S1_P3", "P_AL_S2_P3",   
+                   "AL_H_S1_P4", "AL_H_S2_P4", "AL_H_S3_P4",  
+                   "H_H_S1_P4","H_H_S2_P4", "H_H_S3_P4",
+                   "P_H_S1_P3", "P_H_S2_P3", "P_H_S3_P3",
+                   "AL_P_S1_P3", "AL_P_S2_P3" ,"AL_P_S3_P3" ,
+                   "H_P_S1_P4", "H_P_S2_P4","H_P_S3_P4", 
+                   "P_P_S1_P4", "P_P_S2_P4", "P_P_S3_P4"
+                   )
+
+reorder_counts_rare_AHP_2m<-counts_rare_AHP_2m[,sample_order_2m]
+
+# select only the diff abund genes from deseq2
+forheatmap_genes_2m<-reorder_counts_rare_AHP_2m[dag_sig_AHP_2m,]
+forheatmap_cleaned_2m <- forheatmap_genes_2m[!apply(forheatmap_genes_2m, 
+                                                 1, function(x) all(is.na(x))), ]
+
+
+#-----------------
+# generate heatmap
+#----------------
+
+colfunc <- colorRampPalette(
+    c("white", "snow", "#ccffcc", "dodgerblue","blue", "mediumblue"))
+
+hmcol<-colfunc(50)
+
+heatmap_2m<-pheatmap(forheatmap_cleaned_2m, 
+         scale="row",
+         color=hmcol,
+         cluster_cols=F,
+         clustering_method="ward.D2",
+         cutree_rows = 2,
+         show_rownames = FALSE,
+         show_colnames = TRUE,
+         cluster_rows=TRUE,
+         fontsize = 8,
+         treeheight_row = 0,
+         cellheight = 0.1,
+         cellwidth = 6,
+         border_color = "NA")
+
+
+```
+
+## Magnitude of change across timepoints (T0->2w->2m)
+
+```{r}
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep <- c("Source", "Cis")
+physeq_rare_changes <- subset_samples(physeq_f_rare, Type %in% types_to_keep)
+
+physeq_rare_changes <- filter_taxa(
+  physeq_rare_changes,
+  function(x) sum(x > 499) > (0.1 * length(x)),
+  prune = TRUE
+)
+
+# extract count data
+otu_mat <- as(otu_table(physeq_rare_changes), "matrix")
+if (taxa_are_rows(physeq_rare_changes)) {
+  otu_mat <- t(otu_mat)
+}
+counts_rare_changes <- as.data.frame(otu_mat)
+
+# Align metadata and count data
+common.ids <- intersect(rownames(counts_rare_changes), rownames(meta))
+counts_rare_changes <- counts_rare_changes[common.ids, , drop = FALSE]
+meta_changes <- droplevels(meta[common.ids, , drop = FALSE])
+meta_changes$SampleID <- rownames(meta_changes)
+
+meta_changes <- meta_changes %>%
+  mutate(
+    Timepoint = factor(Timepoint, levels = c("NotInc", "2w", "2m")),
+    SoilType  = factor(SoilType, levels = c("AL", "H", "P"))
+  )
+
+# bray-curtis distances
+bray_changes <- counts_rare_changes %>%
+  vegdist(method = "bray")
+
+# Because bray–curtis dissimilarities are not strictly Euclidean, PCoA can yield negative eigenvalues, which causes problems for ordinations. To ensure valid Euclidean geometry for downstream dist calcs (e.g., distances to centroids and sequential change), a Lingoes correction was used (using wcmdscale), which adjusts the distance matrix to remove negative eigenvalues. this  preservs overall dissimilarity structure.
+
+
+
+# Corrected PCoA (Lingoes correction)
+ord <- wcmdscale(bray_changes, eig = TRUE, add = "lingoes")
+
+site <- as.data.frame(ord$points) %>%
+  rownames_to_column("SampleID") %>%
+  left_join(
+    meta_changes %>% select(SampleID, SoilType, Timepoint),
+    by = "SampleID"
+  )
+
+axes <- setdiff(colnames(site), c("SampleID", "SoilType", "Timepoint"))
+
+# define group centroids in ordination space
+# groups samples by soil x time. for each group compute the mean coordinate
+# along each axis
+cent <- site %>%
+  group_by(SoilType, Timepoint) %>%
+  summarise(across(all_of(axes), mean), .groups = "drop")
+
+# eucl. dist. function
+# defines standard eucl dist for calculating the dist of each 
+# sample to its group centroid or dist to previous centroid
+euclid <- function(a, b) sqrt(sum((a - b)^2))
+
+# lookup tables for frozen and 2w centroids 
+cent_frozen <- cent %>%
+  filter(Timepoint == "NotInc") %>%
+  select(SoilType, all_of(axes)) %>%
+  rename_with(~ paste0(.x, "_Frozen"), all_of(axes))
+
+cent_2w <- cent %>%
+  filter(Timepoint == "2w") %>%
+  select(SoilType, all_of(axes)) %>%
+  rename_with(~ paste0(.x, "_2w"), all_of(axes))
+
+#--------------------------
+# Sequential distances
+# ---------------__----
+# determines how far each 2w sample is from the frozen centroid
+# of the same soil
+phase1 <- site %>%
+  filter(Timepoint == "2w") %>%
+  left_join(cent_frozen, by = "SoilType") %>%
+  rowwise() %>%
+  mutate(
+    D_seq = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_Frozen")))
+    )
+  ) %>%
+  ungroup() %>%
+  mutate(Phase = "Frozen→2w") %>%
+  select(SampleID, SoilType, Timepoint, Phase, D_seq)
+
+# determines how far each 2m sample is from the 2w centroids
+# of the same soil
+phase2 <- site %>%
+  filter(Timepoint == "2m") %>%
+  left_join(cent_2w, by = "SoilType") %>%
+  rowwise() %>%
+  mutate(
+    D_seq = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_2w")))
+    )
+  ) %>%
+  ungroup() %>%
+  mutate(Phase = "2w→2m") %>%
+  select(SampleID, SoilType, Timepoint, Phase, D_seq)
+
+phase_change <- bind_rows(phase1, phase2)
+
+#------------------
+# baseline dispersions
+#-------------------
+#rename centroid coordinates so we can join to sample data and 
+#compute within group distances (dispersion) in ordination space
+cent_for_disp <- cent %>%
+  rename_with(~ paste0(.x, "_cent"), all_of(axes))
+
+# calculate within-group dispersion for every sample 
+#(how far each sample is from its won group centroid)
+dist_tbl <- site %>%
+  left_join(cent_for_disp, by = c("SoilType", "Timepoint")) %>%
+  rowwise() %>%
+  mutate(
+    dist_to_group = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_cent")))
+    )
+  ) %>%
+  ungroup() %>%
+  select(SampleID, SoilType, Timepoint, dist_to_group)
+
+# calculate dispersion for each soil at T0
+# (average dispersion for each soil at T0)
+base_p1 <- dist_tbl %>%
+  filter(Timepoint == "NotInc") %>%
+  group_by(SoilType) %>%
+  summarise(Baseline_mean = mean(dist_to_group), .groups = "drop") %>%
+  mutate(Phase = "Frozen→2w")
+
+# Baseline for Phase 2: dispersion of 2w samples
+# (average dispersion for each soil at 2w)
+base_p2 <- dist_tbl %>%
+  filter(Timepoint == "2w") %>%
+  group_by(SoilType) %>%
+  summarise(Baseline_mean = mean(dist_to_group), .groups = "drop") %>%
+  mutate(Phase = "2w→2m")
+
+baselines <- bind_rows(base_p1, base_p2)
+
+#------------------
+# normalized metric
+#------------------
+# Raw distances aren't directly comparable across soils b/c 
+# dispersion differs. This converts the raw distance of 
+# observed change/baseline dispersion. This allows us to look at 
+# the shift relative to the variability in that soil/timepoint. 
+phase_change <- phase_change %>%
+  left_join(baselines, by = c("SoilType", "Phase")) %>%
+  mutate(
+    Ratio_vsPhaseBaseline = D_seq / Baseline_mean,
+    Phase = factor(Phase, levels = c("Frozen→2w", "2w→2m")),
+    SoilType = factor(SoilType, levels = c("AL", "H", "P"))
+  )
+
+#-------------
+# plotting
+#-------------
+soil_cols <- c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")
+
+p_dat <- phase_change %>%
+  filter(is.finite(Ratio_vsPhaseBaseline))
+
+ggplot(p_dat, aes(SoilType, Ratio_vsPhaseBaseline)) +
+  geom_hline(yintercept = 1, linetype = 2) +
+  geom_boxplot(aes(fill = SoilType), outlier.shape = NA, width = 0.7) +
+  geom_jitter(color = "black", width = 0.1) +
+  facet_wrap(~ Phase, nrow = 1) +
+  scale_fill_manual(values = soil_cols, guide = "none") +
+  labs(
+    x = "Soil",
+    y = "Sequential change / reference-phase dispersion",
+    title = "Sequential community change by soil"
+  ) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.background = element_blank(),
+    strip.text = element_text(size = 12, face = "bold")
+  )
+
+#---------------------
+#  tests: soil differences for Frozen -> 2w 
+#------------------
+p12 <- phase_change %>%
+  filter(Phase == "Frozen→2w", is.finite(Ratio_vsPhaseBaseline)) %>%
+  mutate(SoilType = fct_drop(SoilType))
+
+# do normalized community differ among soils during the 
+# frozen-->2w time period?
+kw_MC_t02w <- coin::kruskal_test(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p12,
+  distribution = approximate(nresample = 99999)
+)
+pvalue(kw_MC_t02w)
+
+# post-hoc test, which soils differ from each other
+conover <- kwAllPairsConoverTest(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p12,
+  p.adjust.method = "BH"
+)
+conover
+
+#------------------
+# tests: soil differences for 2w -> 2m
+#-------------------
+
+p23 <- phase_change %>%
+  filter(Phase == "2w→2m", is.finite(Ratio_vsPhaseBaseline)) %>%
+  mutate(SoilType = fct_drop(SoilType))
+
+# do normalized community differ among soils during the 
+# 2w->2m time period?
+kw_MC_2w2m <- coin::kruskal_test(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p23,
+  distribution = approximate(nresample = 99999)
+)
+pvalue(kw_MC_2w2m)
+```
+## Test for evidence of homogenizing selection
+
+```{r}
+# asks if gene structure becomes more similar during thaw
+
+#Cis and trans samples
+types_to_keep<-c("Cis", "Trans", "Comp")
+physeq_rare_cis_trans<-subset_samples(physeq_f_rare,  Type %in% types_to_keep)
+
+
+# keep genes with counts >499 in more than 10% of samples.
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>499) > (0.1*length(x)), TRUE)
+
+
+#extract count data
+counts_rare_cis_trans<-otu_table(t(physeq_rare_cis_trans))
+
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_cis_trans))
+meta_cis_trans<-meta[common.ids,]
+counts_rare_cis_trans<-counts_rare_cis_trans[common.ids,]
+
+
+#R can hold on to extra levels within factors, even if the samples having those levels have all been filtered away. This fixes that issue
+meta_cis_trans<-droplevels(meta_cis_trans)
+
+# square root transformation
+counts_sqrt <- sqrt(counts_rare_cis_trans)
+
+# compute bray-curtis distance
+bray_cis_trans<-counts_sqrt %>%
+  vegdist(method="bray")
+
+######### betadispr #########
+
+
+betadisp_rare_cis_trans<-betadisper(bray_cis_trans, 
+                                    meta_cis_trans$Timepoint, 
+                                    type="centroid")
+
+
+permutest(betadisp_rare_cis_trans, permutations = 9999)
+  
+
+###Boxplot showing distance to centroids####
+
+#extract and format data
+bdisp_df <- data.frame(
+  group = betadisp_rare_cis_trans$group,
+  distances = betadisp_rare_cis_trans$distances
+)
+
+# refactor
+bdisp_df$group <- factor(bdisp_df$group, levels = c("2w", "2m"))
+
+
+#boxplot
+colors = c("#542785", "#5ca038")
+
+
+p = ggplot(bdisp_df, aes(x = group, y = distances, fill = group)) +
+  geom_boxplot(outlier.shape = NA) +
+  scale_fill_manual(values = colors) +
+  geom_jitter(shape = 16, position = position_jitter(0.1)) +
+  ggtitle("KEGG Genes") +
+  ylab("Distance to centroid") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_text(size = 12),
+    axis.title = element_text(size = 15)
+  )
+
+ p       
+  
+
+######## Ordinations showing distances #######
+
+set.seed(42)
+counts_sqrt.nmds<-metaMDS(counts_sqrt, 
+                                    distance="bray",
+                                    k=2,
+                                    trymax=200)
+
+nmds_cis_trans.scores <- scores(counts_sqrt.nmds, display = "sites")
+
+nmds_cis_trans.df <- as.data.frame(nmds_cis_trans.scores)
+nmds_cis_trans.df$Timepoint <- meta_cis_trans$Timepoint  # Add group info
+
+cis_trans.centroids <- nmds_cis_trans.df %>%
+  group_by(Timepoint) %>%
+  summarize(NMDS1 = mean(NMDS1), NMDS2 = mean(NMDS2))
+
+centroids<-cis_trans.centroids
+
+nmds_cis_trans.df <- nmds_cis_trans.df %>%
+  left_join(cis_trans.centroids, by = "Timepoint", suffix = c("", "_centroid"))
+
+find_hull <- function(df) df[chull(df$NMDS1, df$NMDS2), ]
+hulls <- nmds_cis_trans.df %>% group_by(Timepoint) %>% group_modify(~ find_hull(.x))
+
+tib_meta_cis_trans<-meta_cis_trans %>%
+  as_tibble(rownames = "samples")
+
+colors = c("#5ca038","#542785" )
+label_colors <- c("2m" = "#5ca038", "2w" = "#542785")
+
+p<-ggplot(nmds_cis_trans.df) +
+  scale_color_manual(values = colors) +
+  geom_polygon(data = hulls, aes(x = NMDS1, y = NMDS2, 
+                                 group = Timepoint, 
+                                 color = Timepoint),
+               fill = NA, linewidth = 0.5) +   
+  geom_segment(aes(x = NMDS1_centroid, 
+                   y = NMDS2_centroid, 
+                   xend = NMDS1, 
+                   yend = NMDS2, 
+                   color = Timepoint),
+               alpha = 0.1) +
+  geom_point(aes(x = NMDS1, y = NMDS2, color = Timepoint), size = 2) +
+  
+  geom_label(data = filter(centroids, Timepoint == "2w"), # Draw 2w label
+             aes(x = NMDS1, y = NMDS2, label = Timepoint),
+             inherit.aes = FALSE,
+             color = label_colors["2w"],
+             fill = "white", fontface = "bold", size = 5, label.size = 0.3) +
+  
+  geom_label(data = filter(centroids, Timepoint == "2m"), # Draw 2m label
+             aes(x = NMDS1, y = NMDS2, label = Timepoint),
+             inherit.aes = FALSE,
+             color = label_colors["2m"],
+             fill = "white", fontface = "bold", size = 5, label.size = 0.3) +
+  
+  labs(title = "KEGG Genes") +
+       #subtitle = paste("Stress =", round(nmds$stress, 3))) +
+  theme(panel.grid.major = element_blank(), 
+        panel.grid.minor = element_blank())
+
+p
+
+
+```

@@ -1,0 +1,172 @@
+name,group,label.color,label.family,label,color,shape,label.cex,size,size2,soil,Taxon,GH_fam,Lineage,spinglass_cluster
+GH0|GH13_3_cazy,cazy,black,sans,GH0|GH13_3,#A6CEE3D9,circle,1,15.138318515589225,3.2856284595493683,P,NA,Other,NA,1
+GH1_cazy,cazy,black,sans,GH1,#A6CEE3D9,circle,1,5.994142815117359,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH100_cazy,cazy,black,sans,GH100,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH101_cazy,cazy,black,sans,GH101,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Other,NA,2
+GH102_cazy,cazy,black,sans,GH102,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH103_cazy,cazy,black,sans,GH103,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH105_cazy,cazy,black,sans,GH105,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH108_cazy,cazy,black,sans,GH108,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH109_cazy,cazy,black,sans,GH109,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH110_cazy,cazy,black,sans,GH110,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Non-structural polysaccharides &  oligosaccharides,NA,2
+GH113_cazy,cazy,black,sans,GH113,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH114_cazy,cazy,black,sans,GH114,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH117_cazy,cazy,black,sans,GH117,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Other,NA,2
+GH12_cazy,cazy,black,sans,GH12,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH120_cazy,cazy,black,sans,GH120,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH125_cazy,cazy,black,sans,GH125,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH127|GH51_cazy,cazy,black,sans,GH127|GH51,#A6CEE3D9,circle,1,15.138319427543923,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH13_cazy,cazy,black,sans,GH13,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Starch,NA,1
+GH13_10_cazy,cazy,black,sans,GH13_10,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Starch,NA,1
+GH13_11_cazy,cazy,black,sans,GH13_11,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Starch,NA,1
+GH13_14_cazy,cazy,black,sans,GH13_14,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,AL,NA,Starch,NA,2
+GH13_16_cazy,cazy,black,sans,GH13_16,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Other,NA,1
+GH13_17_cazy,cazy,black,sans,GH13_17,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13_19_cazy,cazy,black,sans,GH13_19,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Starch,NA,1
+GH13_23_cazy,cazy,black,sans,GH13_23,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Starch,NA,1
+GH13_26_cazy,cazy,black,sans,GH13_26,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13_29_cazy,cazy,black,sans,GH13_29,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13_3_cazy,cazy,black,sans,GH13_3,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Starch,NA,1
+GH13_31_cazy,cazy,black,sans,GH13_31,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Starch,NA,1
+GH13_32_cazy,cazy,black,sans,GH13_32,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,AL,NA,Starch,NA,2
+GH13_33_cazy,cazy,black,sans,GH13_33,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13_36_cazy,cazy,black,sans,GH13_36,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,AL,NA,Starch,NA,2
+GH13_4_cazy,cazy,black,sans,GH13_4,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13_9_cazy,cazy,black,sans,GH13_9,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH13|GH133_cazy,cazy,black,sans,GH13|GH133,#A6CEE3D9,circle,1,15.138319427543923,3.2856284595493683,AL,NA,Non-structural polysaccharides &  oligosaccharides,NA,2
+GH13|GH133|GH23_cazy,cazy,black,sans,GH13|GH133|GH23,#A6CEE3D9,circle,1,21.729750164997725,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH137_cazy,cazy,black,sans,GH137,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH138_cazy,cazy,black,sans,GH138,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH139_cazy,cazy,black,sans,GH139,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH140_cazy,cazy,black,sans,GH140,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH141_cazy,cazy,black,sans,GH141,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH142_cazy,cazy,black,sans,GH142,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH143_cazy,cazy,black,sans,GH143,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH147_cazy,cazy,black,sans,GH147,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH148_cazy,cazy,black,sans,GH148,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Other,NA,1
+GH152_cazy,cazy,black,sans,GH152,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH154_cazy,cazy,black,sans,GH154,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH156_cazy,cazy,black,sans,GH156,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Other,NA,2
+GH158_cazy,cazy,black,sans,GH158,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH159|GH43_26_cazy,cazy,black,sans,GH159|GH43_26,#A6CEE3D9,circle,1,18.96744667558404,3.2856284595493683,P,NA,Other,NA,1
+GH16_1_cazy,cazy,black,sans,GH16_1,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Other,NA,1
+GH16_14_cazy,cazy,black,sans,GH16_14,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Other,NA,1
+GH16_20_cazy,cazy,black,sans,GH16_20,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH16_27_cazy,cazy,black,sans,GH16_27,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH16_3_cazy,cazy,black,sans,GH16_3,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Other,NA,1
+GH165_cazy,cazy,black,sans,GH165,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Non-structural polysaccharides &  oligosaccharides,NA,2
+GH166_cazy,cazy,black,sans,GH166,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH17_cazy,cazy,black,sans,GH17,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH171_cazy,cazy,black,sans,GH171,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH172_cazy,cazy,black,sans,GH172,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH18_cazy,cazy,black,sans,GH18,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH19_cazy,cazy,black,sans,GH19,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH2|GH53_cazy,cazy,black,sans,GH2|GH53,#A6CEE3D9,circle,1,12.58556944877501,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH23_cazy,cazy,black,sans,GH23,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH24_cazy,cazy,black,sans,GH24,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH25_cazy,cazy,black,sans,GH25,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH26_cazy,cazy,black,sans,GH26,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH28_cazy,cazy,black,sans,GH28,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH29_cazy,cazy,black,sans,GH29,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH3_cazy,cazy,black,sans,GH3,#A6CEE3D9,circle,1,5.994142815117359,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH30_cazy,cazy,black,sans,GH30,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH30_8_cazy,cazy,black,sans,GH30_8,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH35_cazy,cazy,black,sans,GH35,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides & Microbial necromass & EPS,NA,1
+GH35|GH43_23_cazy,cazy,black,sans,GH35|GH43_23,#A6CEE3D9,circle,1,17.691071230222235,3.2856284595493683,P,NA,Plant structural polysaccharides & Microbial necromass & EPS,NA,1
+GH36_cazy,cazy,black,sans,GH36,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH37_cazy,cazy,black,sans,GH37,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH39_cazy,cazy,black,sans,GH39,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH42_cazy,cazy,black,sans,GH42,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides & Microbial necromass & EPS,NA,1
+GH43_1_cazy,cazy,black,sans,GH43_1,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_10_cazy,cazy,black,sans,GH43_10,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_11_cazy,cazy,black,sans,GH43_11,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_12_cazy,cazy,black,sans,GH43_12,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_14_cazy,cazy,black,sans,GH43_14,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH43_17_cazy,cazy,black,sans,GH43_17,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_2_cazy,cazy,black,sans,GH43_2,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH43_26_cazy,cazy,black,sans,GH43_26,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_29_cazy,cazy,black,sans,GH43_29,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_3_cazy,cazy,black,sans,GH43_3,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH43_30_cazy,cazy,black,sans,GH43_30,#A6CEE3D9,circle,1,11.099641404723133,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH43_5_cazy,cazy,black,sans,GH43_5,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH43_9_cazy,cazy,black,sans,GH43_9,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH44_cazy,cazy,black,sans,GH44,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH47_cazy,cazy,black,sans,GH47,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH5_11_cazy,cazy,black,sans,GH5_11,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Other,NA,1
+GH5_12_cazy,cazy,black,sans,GH5_12,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH5_29_cazy,cazy,black,sans,GH5_29,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH5_36_cazy,cazy,black,sans,GH5_36,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH5_38_cazy,cazy,black,sans,GH5_38,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH5_39_cazy,cazy,black,sans,GH5_39,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH5_40_cazy,cazy,black,sans,GH5_40,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH5_46_cazy,cazy,black,sans,GH5_46,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH5_47_cazy,cazy,black,sans,GH5_47,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH5_48_cazy,cazy,black,sans,GH5_48,#A6CEE3D9,circle,1,9.82326687131603,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH5_5_cazy,cazy,black,sans,GH5_5,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH5_7_cazy,cazy,black,sans,GH5_7,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH5_9_cazy,cazy,black,sans,GH5_9,#A6CEE3D9,circle,1,8.546892337908922,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH50_cazy,cazy,black,sans,GH50,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH51_cazy,cazy,black,sans,GH51,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH53_cazy,cazy,black,sans,GH53,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH54_cazy,cazy,black,sans,GH54,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH57_cazy,cazy,black,sans,GH57,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Starch,NA,2
+GH6_cazy,cazy,black,sans,GH6,#A6CEE3D9,circle,1,5.994142815117359,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH63_cazy,cazy,black,sans,GH63,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Starch,NA,2
+GH64_cazy,cazy,black,sans,GH64,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH71_cazy,cazy,black,sans,GH71,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH72_cazy,cazy,black,sans,GH72,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH73_cazy,cazy,black,sans,GH73,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH78_cazy,cazy,black,sans,GH78,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Non-structural polysaccharides &  oligosaccharides,NA,1
+GH8_cazy,cazy,black,sans,GH8,#A6CEE3D9,circle,1,5.994142815117359,3.2856284595493683,P,NA,Plant structural polysaccharides,NA,1
+GH81_cazy,cazy,black,sans,GH81,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH84_cazy,cazy,black,sans,GH84,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+GH85_cazy,cazy,black,sans,GH85,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH9_cazy,cazy,black,sans,GH9,#A6CEE3D9,circle,1,5.994142815117359,3.2856284595493683,AL,NA,Plant structural polysaccharides,NA,2
+GH92_cazy,cazy,black,sans,GH92,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Microbial necromass & EPS,NA,1
+GH94_cazy,cazy,black,sans,GH94,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,H,NA,Plant structural polysaccharides,NA,1
+GH97_cazy,cazy,black,sans,GH97,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,P,NA,Starch,NA,1
+GH99_cazy,cazy,black,sans,GH99,#A6CEE3D9,circle,1,7.270517804501816,3.2856284595493683,AL,NA,Microbial necromass & EPS,NA,2
+71951a3b39ce8496bdc40cc033ba123b_tax16S,tax16S,black,sans,71951a3b39ce8496bdc40cc033ba123b,#B2DF8AD9,circle,1,41.60377830307954,3.2856284595493683,P,Bacteria,NA,d__Bacteria,1
+f2b5f4c0522db2b7b687bec80f1543ed_tax16S,tax16S,black,sans,f2b5f4c0522db2b7b687bec80f1543ed,#B2DF8AD9,circle,1,39.945275599496476,3.2856284595493683,AL,Chloroflexota,NA,d__Bacteria; p__Chloroflexi; c__AD3; o__AD3; f__AD3; g__AD3; s__uncultured_Thermoflavimicrobium,2
+14867877783b1cbfd84a89e96ddefa76_tax16S,tax16S,black,sans,14867877783b1cbfd84a89e96ddefa76,#B2DF8AD9,circle,1,40.712893404871075,3.2856284595493683,AL,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Massilia,2
+cf0276868ae59091875e7d38db9b27af_tax16S,tax16S,black,sans,cf0276868ae59091875e7d38db9b27af,#B2DF8AD9,circle,1,40.712893404871075,3.2856284595493683,AL,Chloroflexota,NA,d__Bacteria; p__Chloroflexi; c__Anaerolineae; o__Anaerolineales; f__Anaerolineaceae; g__Leptolinea; s__uncultured_bacterium,2
+da528e93cdfe039ac378a80d814bdb40_tax16S,tax16S,black,sans,da528e93cdfe039ac378a80d814bdb40,#B2DF8AD9,circle,1,41.22277092522938,3.2856284595493683,H,Chloroflexota,NA,d__Bacteria; p__Chloroflexi; c__Gitt-GS-136; o__Gitt-GS-136; f__Gitt-GS-136; g__Gitt-GS-136,1
+64f5ef69321c11ae8e71041ec82a9516_tax16S,tax16S,black,sans,64f5ef69321c11ae8e71041ec82a9516,#B2DF8AD9,circle,1,40.58402326236292,3.2856284595493683,AL,Alphaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Alphaproteobacteria; o__Rhizobiales; f__Xanthobacteraceae; g__Pseudolabrys,2
+7e20ac384ba1a03db23e1874c6cf0ee3_tax16S,tax16S,black,sans,7e20ac384ba1a03db23e1874c6cf0ee3,#B2DF8AD9,circle,1,41.09390078272123,3.2856284595493683,AL,Chloroflexota,NA,d__Bacteria; p__Chloroflexi; c__AD3; o__AD3; f__AD3; g__AD3; s__uncultured_bacterium,2
+55c40bb521bded938ad410872183113a_tax16S,tax16S,black,sans,55c40bb521bded938ad410872183113a,#B2DF8AD9,circle,1,41.99038873060397,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria;p__Acidobacteriota;c__Acidobacteriae;o__Acidobacteriales;f__Acidobacteriaceae_(Subgroup_1);g__Granulicella,2
+2b26037f990c6a2f80829287224c3b25_tax16S,tax16S,black,sans,2b26037f990c6a2f80829287224c3b25,#B2DF8AD9,circle,1,40.58402326236292,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Acidobacteriae; o__Acidobacteriales; f__uncultured; g__uncultured,2
+3488b92576d83553c33fc5deea35da18_tax16S,tax16S,black,sans,3488b92576d83553c33fc5deea35da18,#B2DF8AD9,circle,1,41.22277092522938,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Vicinamibacteria; o__Vicinamibacterales; f__uncultured; g__uncultured,2
+3065689c482aaaea9358901f34c98bb2_tax16S,tax16S,black,sans,3065689c482aaaea9358901f34c98bb2,#B2DF8AD9,circle,1,41.22277092522938,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Acidobacteriae; o__Subgroup_2; f__Subgroup_2; g__Subgroup_2,2
+eddfbf2788b483c9bdd23508f220c327_tax16S,tax16S,black,sans,eddfbf2788b483c9bdd23508f220c327,#B2DF8AD9,circle,1,39.945275599496476,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Acidobacteriae; o__Subgroup_2; f__Subgroup_2; g__Subgroup_2,2
+828f83a0e496276a15fde3e0f801b796_tax16S,tax16S,black,sans,828f83a0e496276a15fde3e0f801b796,#B2DF8AD9,circle,1,40.203015884512766,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Acidobacteriae; o__Bryobacterales; f__Bryobacteraceae; g__Bryobacter,2
+bba55c31c9cab103b2b69dc40967ced9_tax16S,tax16S,black,sans,bba55c31c9cab103b2b69dc40967ced9,#B2DF8AD9,circle,1,41.47490816057139,3.2856284595493683,AL,Acidobacteriota,NA,d__Bacteria; p__Acidobacteriota; c__Vicinamibacteria; o__Vicinamibacterales; f__uncultured; g__uncultured,2
+eef1a1448fe4e78b2223073dc36e3ae3_tax16S,tax16S,black,sans,eef1a1448fe4e78b2223073dc36e3ae3,#B2DF8AD9,circle,1,40.712893404871075,3.2856284595493683,H,Bacillota,NA,d__Bacteria; p__Firmicutes; c__Bacilli; o__Paenibacillales; f__Paenibacillaceae; g__Paenibacillus,1
+948da981a93731f68e662671c662ab0e_tax16S,tax16S,black,sans,948da981a93731f68e662671c662ab0e,#B2DF8AD9,circle,1,41.35164106773752,3.2856284595493683,AL,Alphaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Alphaproteobacteria; o__Rhizobiales; f__Xanthobacteraceae; g__Pseudolabrys,2
+6db9d10fad04b4ca906786abd22b2f3f_tax16S,tax16S,black,sans,6db9d10fad04b4ca906786abd22b2f3f,#B2DF8AD9,circle,1,40.07414574200462,3.2856284595493683,AL,Methylomirabilota,NA,d__Bacteria; p__Methylomirabilota; c__Methylomirabilia; o__Rokubacteriales; f__Rokubacteriales; g__Rokubacteriales; s__uncultured_bacterium,2
+672c2bb5b044d18267b46347a76c5398_tax16S,tax16S,black,sans,672c2bb5b044d18267b46347a76c5398,#B2DF8AD9,circle,1,41.86151858809582,3.2856284595493683,AL,Alphaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Alphaproteobacteria; o__Elsterales; f__uncultured; g__uncultured,2
+aee2abc63dc03bcb4732a04593c2f53f_tax16S,tax16S,black,sans,aee2abc63dc03bcb4732a04593c2f53f,#B2DF8AD9,circle,1,40.32628297734664,3.2856284595493683,H,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Ignavibacteria; o__Ignavibacteriales; f__BSV40; g__BSV40; s__uncultured_bacterium,1
+7bd1a790387d491ea4375699e48c06ed_tax16S,tax16S,black,sans,7bd1a790387d491ea4375699e48c06ed,#B2DF8AD9,circle,1,41.99038873060397,3.2856284595493683,P,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Bacteroidia; o__Flavobacteriales; f__Flavobacteriaceae; g__Flavobacterium,1
+c6070fccb47cc42b187f8975d653c4ac_tax16S,tax16S,black,sans,c6070fccb47cc42b187f8975d653c4ac,#B2DF8AD9,circle,1,39.939672549822205,3.2856284595493683,AL,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Bacteroidia; o__Sphingobacteriales; f__Sphingobacteriaceae; g__Mucilaginibacter,2
+5370999faf434ba37f4175565cd6c275_tax16S,tax16S,black,sans,5370999faf434ba37f4175565cd6c275,#B2DF8AD9,circle,1,39.945275599496476,3.2856284595493683,AL,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Bacteroidia; o__Sphingobacteriales; f__Sphingobacteriaceae; g__Mucilaginibacter,2
+e9093e23ab4b4249d78d0cd15c62e45c_tax16S,tax16S,black,sans,e9093e23ab4b4249d78d0cd15c62e45c,#B2DF8AD9,circle,1,41.732648445587685,3.2856284595493683,H,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Comamonadaceae; g__Rhodoferax,1
+8734389c6640063ebd3605764231795c_tax16S,tax16S,black,sans,8734389c6640063ebd3605764231795c,#B2DF8AD9,circle,1,41.86151858809582,3.2856284595493683,AL,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__WD260; f__WD260; g__WD260; s__uncultured_bacterium,2
+022a42a254230541d0b0ccb04ca996e1_tax16S,tax16S,black,sans,022a42a254230541d0b0ccb04ca996e1,#B2DF8AD9,circle,1,41.732648445587685,3.2856284595493683,AL,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Bacteroidia; o__Cytophagales; f__Cytophagaceae; g__Cytophaga,2
+4f5398dd3c872400e145a03fd567993d_tax16S,tax16S,black,sans,4f5398dd3c872400e145a03fd567993d,#B2DF8AD9,circle,1,40.712893404871075,3.2856284595493683,AL,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Nitrosomonadaceae; g__MND1; s__uncultured_beta,2
+36c104464e30081cd32db510c2b7fe39_tax16S,tax16S,black,sans,36c104464e30081cd32db510c2b7fe39,#B2DF8AD9,circle,1,41.09390078272123,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Pseudomonadales; f__Pseudomonadaceae; g__Pseudomonas,1
+2fda8c527d1f0393702c4e71e18aec59_tax16S,tax16S,black,sans,2fda8c527d1f0393702c4e71e18aec59,#B2DF8AD9,circle,1,40.45515311985478,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Pseudomonadales; f__Pseudomonadaceae; g__Pseudomonas,1
+0c46d2daf66709137ac59cc2af83fc6b_tax16S,tax16S,black,sans,0c46d2daf66709137ac59cc2af83fc6b,#B2DF8AD9,circle,1,39.55866517197204,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Pseudomonadales; f__Pseudomonadaceae; g__Pseudomonas,1
+334cb1c864fbed9b9f25874864454367_tax16S,tax16S,black,sans,334cb1c864fbed9b9f25874864454367,#B2DF8AD9,circle,1,40.58402326236292,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Massilia,1
+d80647248ad456fc2e5d88cf0e823d71_tax16S,tax16S,black,sans,d80647248ad456fc2e5d88cf0e823d71,#B2DF8AD9,circle,1,40.58402326236292,3.2856284595493683,AL,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Nitrosomonadaceae; g__MND1; s__uncultured_beta,2
+2a79c80781f70afe3c653c8e966f8fb6_tax16S,tax16S,black,sans,2a79c80781f70afe3c653c8e966f8fb6,#B2DF8AD9,circle,1,39.177657794121885,3.2856284595493683,AL,Bacteroidota,NA,d__Bacteria; p__Bacteroidota; c__Bacteroidia; o__Sphingobacteriales; f__Sphingobacteriaceae; g__Pedobacter,2
+dc40de50a310c095b8cba2b6cfa34e83_tax16S,tax16S,black,sans,dc40de50a310c095b8cba2b6cfa34e83,#B2DF8AD9,circle,1,40.96503064021309,3.2856284595493683,AL,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Nitrosomonadaceae; g__GOUTA6; s__uncultured_bacterium,2
+687999405485a35c5327de95cbe417ed_tax16S,tax16S,black,sans,687999405485a35c5327de95cbe417ed,#B2DF8AD9,circle,1,41.86151858809582,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Burkholderiaceae; g__Ralstonia,1
+9bfec5a6482d8aa81d9e92e96ad1d078_tax16S,tax16S,black,sans,9bfec5a6482d8aa81d9e92e96ad1d078,#B2DF8AD9,circle,1,41.35164106773752,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Comamonadaceae,1
+c9d4d8dd7f9fc2446dcc86b86c25026e_tax16S,tax16S,black,sans,c9d4d8dd7f9fc2446dcc86b86c25026e,#B2DF8AD9,circle,1,40.1974128348385,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Herbaspirillum,1
+5318f6617eb35ad18a2877ee81ff7185_tax16S,tax16S,black,sans,5318f6617eb35ad18a2877ee81ff7185,#B2DF8AD9,circle,1,40.203015884512766,3.2856284595493683,H,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae,1
+ac63644c305983d94b81dafc6bc1709e_tax16S,tax16S,black,sans,ac63644c305983d94b81dafc6bc1709e,#B2DF8AD9,circle,1,40.96503064021309,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Janthinobacterium,1
+aa26255968537a995eb7c310bc1304bd_tax16S,tax16S,black,sans,aa26255968537a995eb7c310bc1304bd,#B2DF8AD9,circle,1,41.86151858809582,3.2856284595493683,P,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Massilia,1
+3cdff72e39b73318f0fabf93bba838bc_tax16S,tax16S,black,sans,3cdff72e39b73318f0fabf93bba838bc,#B2DF8AD9,circle,1,38.66778027376357,3.2856284595493683,H,Gammaproteobacteria,NA,d__Bacteria; p__Proteobacteria; c__Gammaproteobacteria; o__Burkholderiales; f__Oxalobacteraceae; g__Collimonas,1
+d8c6cc56ffff218b4abaf02a3f63f4ec_its2,its2,black,sans,d8c6cc56ffff218b4abaf02a3f63f4ec,#FB9A99D9,circle,1,37.1325410151956,3.2856284595493683,AL,Mortierellaceae,NA,k__Fungi; p__Mortierellomycota; c__Mortierellomycetes; o__Mortierellales; f__Mortierellaceae; g__Mortierella; s__Mortierella_macrocystis; sh__SH1219911.10FU,2
+19a1187b2f466b72207fd04fb8bc4b4d_its2,its2,black,sans,19a1187b2f466b72207fd04fb8bc4b4d,#FB9A99D9,circle,1,40.07414574200462,3.2856284595493683,P,Pseudeurotiaceae,NA,k__Fungi; p__Ascomycota; c__Leotiomycetes; o__Thelebolales; f__Pseudeurotiaceae,1
+"Biolability1 (Alphatic, peptide-like, HC, NC)_icr",icr,black,sans,"Biolability1 (Alphatic, peptide-like, HC, NC)",#FDBF6FD9,circle,1,44.769501369040455,3.2856284595493683,P,NA,NA,NA,1
+"Recalcitrance2 (AImod, condensed aromatics, mass)_icr",icr,black,sans,"Recalcitrance2 (AImod, condensed aromatics, mass)",#FDBF6FD9,circle,1,55.1026448487601,3.2856284595493683,AL,NA,NA,NA,2

@@ -1,0 +1,619 @@
+---
+title: 'Permafrost thaw: Data pre-processing for network analysis'
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  warning = FALSE,
+  message = FALSE,
+  eval = TRUE
+)
+```
+
+## Load libraries
+
+```{r}
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+
+library(ggplot2)
+library(stringr)
+library(readxl)
+library(readr)
+shhh(library(doParallel))
+shhh(library(qiime2R, warn.conflicts = FALSE))
+shhh(library(foreach, warn.conflicts=FALSE))
+shhh(library(tidyverse, warn.conflicts=FALSE))
+shhh(library(vegan))
+shhh(library(phyloseq, warn.conflicts=FALSE))
+shhh(library(mixOmics))
+
+
+```
+
+## Import and rarify CAZy GH data
+
+```{r}
+# import metadata
+cazy_meta<-read_tsv("../../cazyGH/Data/cazy_meta.txt",
+               show_col_types = FALSE)
+cazy_meta<-cazy_meta %>% 
+  column_to_rownames('SampleID') 
+
+#import cazy gh counts
+counts<-read.table("../../cazyGH/Data/cazyGH_counts_raw.txt")
+
+# create phyloseq object to perform filtering and change to relative abundance
+OTU<-otu_table(counts, taxa_are_rows=TRUE)
+sample_names(OTU) <- gsub("-", "_", sample_names(OTU))
+SDATA<-sample_data(cazy_meta)
+physeq<-phyloseq(OTU,SDATA)
+
+#filter low abundance genes
+physeq.f<-prune_taxa(taxa_sums(physeq) > 499, physeq)
+
+#-----------------
+# Rarify 100 times and average 
+#-----------------
+
+# Set number of iterations and cores
+n_iter <- 100
+n_cores <- 6
+
+# Register the parallel backend
+cl <- makeCluster(n_cores)
+registerDoParallel(cl)
+
+# Perform parallel rarefaction
+rare_list <- foreach(i = 1:n_iter, .packages = "phyloseq") %dopar% {
+  rarefied <- rarefy_even_depth(physeq.f, verbose = FALSE)
+  as(otu_table(rarefied), "matrix")
+
+}
+
+# Stop the cluster
+stopCluster(cl)
+
+# Average across iterations
+cazy_rare100_counts <- Reduce("+", rare_list) / n_iter
+
+cazy_meta$SampleID<-rownames(cazy_meta)
+rownames(cazy_meta) <- NULL
+
+# replace pit numbers w/ timepoints
+cazy_meta$SampleID <- sub("_P([12])$", "_2w", cazy_meta$SampleID)
+cazy_meta$SampleID <- sub("_P([34])$", "_2m", cazy_meta$SampleID)
+colnames(cazy_rare100_counts) <- sub("_P([12])$", "_2w", colnames(cazy_rare100_counts))
+colnames(cazy_rare100_counts) <- sub("_P([34])$", "_2m", colnames(cazy_rare100_counts))
+
+# add a column called ICRName that matches the ICR sample names
+cazy_meta<-cazy_meta %>% 
+  mutate(ICRName = gsub("_S\\d+_", "_", SampleID))
+
+```
+
+## Import and rarify KEGG data
+
+```{r}
+# import metadata
+kegg_meta<-read_tsv("../../KEGG/Data/meta_final.txt",
+               show_col_types = FALSE)
+
+# Make the first column into row names
+kegg_meta<-kegg_meta %>% 
+  mutate('SampleID' = gsub("-", "_", SampleID)) %>%
+  column_to_rownames('SampleID') 
+
+SDATA<-sample_data(kegg_meta)
+
+#import kegg counts
+kegg.counts<-read_tsv("../../KEGG/Data/kegg_counts.txt",
+                      show_col_types=FALSE)
+
+kegg.counts<-kegg.counts %>%
+            as.data.frame() %>%
+            column_to_rownames("KEGG")
+
+# create phyloseq object to perform filtering and change to relative abundance
+OTU<-otu_table(kegg.counts, taxa_are_rows=TRUE)
+kegg.physeq<-phyloseq(OTU,SDATA)
+
+#filter low abundance genes 
+kegg.physeq.f<-prune_taxa(taxa_sums(kegg.physeq) > 999, kegg.physeq)
+
+#-----------------
+# Rarify 100 times and average 
+#-----------------
+
+# Set number of iterations and cores
+n_iter <- 100
+n_cores <- 6
+
+# Register the parallel backend
+cl <- makeCluster(n_cores)
+registerDoParallel(cl)
+
+# Perform parallel rarefaction
+rare_list <- foreach(i = 1:n_iter, .packages = "phyloseq") %dopar% {
+  rarefied <- rarefy_even_depth(kegg.physeq.f, verbose = FALSE)
+  as(otu_table(rarefied), "matrix")
+
+}
+
+# Stop the cluster
+stopCluster(cl)
+
+# Average across iterations
+kegg_rare100_counts <- Reduce("+", rare_list) / n_iter
+
+kegg_meta$SampleID<-rownames(kegg_meta)
+rownames(kegg_meta) <- NULL
+
+# replace pit numbers w/ timepoints
+kegg_meta$SampleID <- sub("_P([12])$", "_2w", kegg_meta$SampleID)
+kegg_meta$SampleID <- sub("_P([34])$", "_2m", kegg_meta$SampleID)
+colnames(kegg_rare100_counts) <- sub("_P([12])$", "_2w", colnames(kegg_rare100_counts))
+colnames(kegg_rare100_counts) <- sub("_P([34])$", "_2m", colnames(kegg_rare100_counts))
+
+# add a column called ICRName that matches the ICR sample names
+kegg_meta<-kegg_meta %>% 
+  mutate(ICRName = gsub("_S\\d+_", "_", SampleID))
+
+```
+
+
+## Import and rarify 16S  data
+
+```{r}
+
+#import metadata
+tax16S_meta<-read_tsv("../../16S_rRNA/Data/NSF_16S_2w_2m_meta_updated.txt")
+
+#change anything of type 'chr' to a factor. Make the first column into row names
+tax16S_meta<-tax16S_meta %>% as.data.frame() %>% 
+ mutate_if(sapply(tax16S_meta, is.character), as.factor) %>% 
+ column_to_rownames('SampleID')
+
+# create phyloseq object with feature table, tree, and taxonomy info from qiime
+physeq<-qza_to_phyloseq(
+  features="../../16S_rRNA/Data/NSF_16S_2w_2m-table.qza",
+  tree="../../16S_rRNA/Data/NSF_16S_2w_2m_rooted-tree.qza",
+  taxonomy = "../../16S_rRNA/Data/taxonomy.qza")
+
+# Add metadata to phyloseq object
+SDATA<-sample_data(tax16S_meta)
+physeq<-merge_phyloseq(physeq, SDATA)
+
+## Filter samples with few reads
+## Based on the sequences per sample, we will cutoff at 5000.
+physeq<-prune_samples(sample_sums(physeq)>=5000, physeq)
+
+#Remove low abundance taxa.
+physeq<-filter_taxa(physeq, function(x) sum(x>2) > (0.1*length(x)), TRUE)
+
+#-----------------
+# Rarify 100 times and average 
+#-----------------
+
+n_iter <- 100
+n_cores <- 6
+
+cl <- makeCluster(n_cores)
+registerDoParallel(cl)
+
+all_taxa <- taxa_names(physeq)
+all_samples <- sample_names(physeq)
+
+rare_list <- foreach(i = 1:n_iter, .packages = "phyloseq") %dopar% {
+  rarefied <- rarefy_even_depth(physeq, verbose = FALSE)
+  mat <- as(otu_table(rarefied), "matrix")
+
+  # Ensure taxa orientation is correct
+  if (!taxa_are_rows(rarefied)) {
+    mat <- t(mat)
+  }
+
+  # Ensure all taxa are present, fill missing with 0
+  missing_taxa <- setdiff(all_taxa, rownames(mat))
+  if (length(missing_taxa) > 0) {
+    mat_missing <- matrix(
+      0,
+      nrow = length(missing_taxa),
+      ncol = ncol(mat),
+      dimnames = list(missing_taxa, colnames(mat))
+    )
+    mat <- rbind(mat, mat_missing)
+  }
+
+  # Keep taxa and sample order consistent
+  mat <- mat[all_taxa, all_samples, drop = FALSE]
+
+  mat
+}
+
+
+stopCluster(cl)
+
+tax16S_rare100_counts <- Reduce("+", rare_list) / n_iter
+
+tax16S_meta$SampleID<-rownames(tax16S_meta)
+rownames(tax16S_meta) <- NULL
+
+# replace - with _ to match other data
+colnames(tax16S_rare100_counts) <- gsub("-", "_", colnames(tax16S_rare100_counts)) 
+tax16S_meta$SampleID <- gsub("-", "_", tax16S_meta$SampleID) 
+
+# replace pit numbers w/ timepoints
+tax16S_meta$SampleID <- sub("_P([12])$", "_2w", tax16S_meta$SampleID)
+tax16S_meta$SampleID <- sub("_P([34])$", "_2m", tax16S_meta$SampleID)
+colnames(tax16S_rare100_counts) <- sub("_P([12])$", "_2w", colnames(tax16S_rare100_counts))
+colnames(tax16S_rare100_counts) <- sub("_P([34])$", "_2m", colnames(tax16S_rare100_counts))
+
+# in metadata, add a column called ICRName that matches the ICR sample names
+tax16S_meta<-tax16S_meta %>% 
+  mutate(ICRName = gsub("_S\\d+_", "_", SampleID)) #%>%
+  #column_to_rownames('SampleID') #%>%
+
+```
+
+## Import and rarify ITS2 data
+```{r}
+
+#import metadata
+its2_meta<-read_tsv("../../ITS2/Data/its2_metadata.txt")
+
+#change anything of type 'chr' to a factor. Make the first column into row names
+its2_meta<-its2_meta %>% as.data.frame() %>% 
+ mutate_if(sapply(its2_meta, is.character), as.factor) %>% 
+ column_to_rownames('SampleID')
+
+SDATA<-sample_data(its2_meta)
+
+#create phyloseq object (this combines importing qza data and creating a phyloseq object)
+physeq<-qza_to_phyloseq(features="../../ITS2/Data/filtered_table.qza", 
+                          tree="../../ITS2/Data/rooted-tree.qza", 
+                          taxonomy = "../../ITS2/Data/taxonomy.qza")
+
+#add metadata to phyloseq object
+physeq<-merge_phyloseq(physeq, SDATA)
+
+#Use cutoff of 1000 and remove blanks
+physeq<-prune_samples(sample_sums(physeq)>=1000, physeq)
+
+#Remove low abundance ASVs
+physeq<-filter_taxa(physeq, function(x) sum(x>9) > (0.1*length(x)), TRUE)
+
+n_iter <- 100
+rare_list <- list()
+all_taxa <- taxa_names(physeq)
+all_samples <- sample_names(physeq)
+
+for (i in 1:n_iter) {
+  rarefied <- rarefy_even_depth(physeq, verbose = FALSE)
+  mat <- as(otu_table(rarefied), "matrix")
+
+  # Ensure all taxa are present, fill missing with 0
+  missing_taxa <- setdiff(all_taxa, rownames(mat))
+  if (length(missing_taxa) > 0) {
+    mat_missing <- matrix(0, nrow = length(missing_taxa), ncol = ncol(mat),
+                          dimnames = list(missing_taxa, colnames(mat)))
+    mat <- rbind(mat, mat_missing)
+  }
+
+  # keep sample order consistent
+  mat <- mat[all_taxa, all_samples, drop = FALSE]
+
+  rare_list[[i]] <- mat
+}
+
+# Now all matrices are conformable
+its2_rare100_counts <- Reduce("+", rare_list) / n_iter
+
+# replace - with _ to match other data
+colnames(its2_rare100_counts) <- gsub("-", "_", colnames(its2_rare100_counts)) 
+row.names(its2_meta) <- gsub("-", "_", row.names(its2_meta)) 
+
+# replace pit numbers w/ timepoints
+row.names(its2_meta) <- sub("_P([12])$", "_2w", row.names(its2_meta))
+row.names(its2_meta) <- sub("_P([34])$", "_2m", row.names(its2_meta))
+colnames(its2_rare100_counts) <- sub("_P([12])$", "_2w", colnames(its2_rare100_counts))
+colnames(its2_rare100_counts) <- sub("_P([34])$", "_2m", colnames(its2_rare100_counts))
+
+# add a column called ICRName that matches the ICR sample names
+its2_meta<-its2_meta %>% 
+  mutate(ICRName = gsub("_S\\d+_", "_", row.names(its2_meta)))
+  #column_to_rownames('SampleID') 
+
+
+```
+
+## Import ICR summary data
+
+```{r}
+
+# import summary data
+summary_icr_data<-read_excel("../../FTICRMS/Data/FTICRMS_Summary_Data.xlsx")
+                             
+
+# replace - with _ to match other data
+summary_icr_data$SampleID <- gsub("-", "_", summary_icr_data$SampleID) 
+
+# replace pit numbers w/ timepoints
+summary_icr_data$SampleID <- sub("_P([12])$", "_2w", summary_icr_data$SampleID)
+summary_icr_data$SampleID <- sub("_P([34])$", "_2m", summary_icr_data$SampleID)
+
+summary_icr_df <- summary_icr_data %>%
+  filter(!is.na(CommSource), # remove NAs
+         Timepoint %in% c("T0", "2w", "2m"), 
+         Type %in% c("Cis", "Trans", "Source", "Comp")) %>%
+  mutate(DOC_mgL = as.double(DOC_mgL)) %>%
+  mutate(
+    SoilType = factor(SoilSource, levels = c("AL", "H", "P")),
+    Timepoint = factor(Timepoint, levels = c("T0", "2w", "2m")),
+    Group = factor(paste0(SoilType, "_", Timepoint),
+                   levels = c("AL_T0", "AL_2w", "AL_2m",
+                              "H_T0", "H_2w", "H_2m",
+                              "P_T0", "P_2w", "P_2m")) 
+  )
+
+
+```
+
+## Match metadata
+
+```{r}
+
+#### Identify samples shared between ICR and sequence data ####
+#### Filter metadata files so they represent shared samples only ####
+
+# Find shared ICRName values btween sequence and icr metadata files
+shared_ICRNames <- intersect(kegg_meta$ICRName, summary_icr_df$SampleID)
+shared_ICRNames<-intersect(shared_ICRNames, cazy_meta$ICRName)
+shared_ICRNames<-intersect(shared_ICRNames, tax16S_meta$ICRName)
+shared_ICRNames<-intersect(shared_ICRNames, its2_meta$ICRName)
+
+# Filter dataframes to only keep shared sample groups
+kegg_meta_shared <- kegg_meta %>%
+  filter(ICRName %in% shared_ICRNames)
+
+icr_shared <- summary_icr_df %>%
+  filter(SampleID %in% shared_ICRNames)
+
+cazy_meta_shared <- cazy_meta %>%
+  filter(ICRName %in% shared_ICRNames)
+
+tax16S_meta_shared <- tax16S_meta %>%
+  filter(ICRName %in% shared_ICRNames)
+
+its2_meta_shared <- its2_meta %>%
+  filter(ICRName %in% shared_ICRNames)
+
+icr_shared<- icr_shared %>%
+  column_to_rownames(var="SampleID")
+
+# For sequence metadata, drop the info about replicates
+kegg_meta_repscombined <- kegg_meta_shared %>%
+  distinct(ICRName, .keep_all = TRUE)
+
+cazy_meta_repscombined <- cazy_meta_shared %>%
+  distinct(ICRName, .keep_all = TRUE)
+
+tax16S_meta_repscombined <- tax16S_meta_shared %>%
+  distinct(ICRName, .keep_all = TRUE)
+
+its2_meta_repscombined <- its2_meta_shared %>%
+  distinct(ICRName, .keep_all = TRUE)
+
+# Do some more formatting
+kegg_meta_repscombined<- kegg_meta_repscombined %>% 
+  remove_rownames %>% 
+  column_to_rownames(var="ICRName")
+
+cazy_meta_repscombined<- cazy_meta_repscombined %>% 
+  remove_rownames %>% 
+  column_to_rownames(var="ICRName")
+
+tax16S_meta_repscombined<- tax16S_meta_repscombined %>% 
+  remove_rownames %>% 
+  column_to_rownames(var="ICRName")
+
+its2_meta_repscombined<- its2_meta_repscombined %>% 
+  remove_rownames %>% 
+  column_to_rownames(var="ICRName")
+
+
+```
+
+
+## Average reps: KEGG
+
+```{r}
+
+# Transpose counts
+kegg_rare100_counts_t<-t(kegg_rare100_counts)
+
+# Select only the samples that were previously determined to be in all data
+kegg_rare100_counts_t<-kegg_rare100_counts_t[kegg_meta_shared$SampleID, ]
+kegg_rare100_counts_t<-as.data.frame(kegg_rare100_counts_t)
+
+# add an ICRName column to sequence count data
+kegg_rare100_counts_t$ICRName<-
+    kegg_meta_shared$ICRName[match(rownames(kegg_rare100_counts_t),
+                                                kegg_meta_shared$SampleID)]
+
+# group replicates together, make new dataframe that 
+# has the average counts of group replicates 
+kegg_rare100_meancounts_t <- kegg_rare100_counts_t %>%
+  group_by(ICRName) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop") %>%
+  as.data.frame() %>% 
+  column_to_rownames(var="ICRName")
+
+```
+
+## Average reps: CAZy
+
+```{r}
+
+# Transpose counts
+cazy_rare100_counts_t<-t(cazy_rare100_counts)
+
+# Select only the samples that were previously determined to be in both 
+# icr and cazy data
+cazy_meta_match<-intersect(rownames(cazy_rare100_counts_t), 
+                           cazy_meta_shared$SampleID)
+
+cazy_rare100_counts_t<-cazy_rare100_counts_t[cazy_meta_match, ]
+cazy_rare100_counts_t<-as.data.frame(cazy_rare100_counts_t)
+
+# add an ICRName column to sequence count data
+cazy_rare100_counts_t$ICRName<-
+    cazy_meta_shared$ICRName[match(rownames(cazy_rare100_counts_t),
+                                                cazy_meta_shared$SampleID)]
+
+# group replicates together, make new dataframe that 
+# has the average counts of group replicates 
+cazy_rare100_meancounts_t <- cazy_rare100_counts_t %>%
+  group_by(ICRName) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop") %>%
+  as.data.frame() %>% 
+  column_to_rownames(var="ICRName")
+
+
+```
+
+
+## Average reps: 16S
+
+```{r}
+
+# Transpose counts
+tax16S_rare100_counts_t<-t(tax16S_rare100_counts)
+
+
+# Select only the samples that were previously determined to be in both 
+# icr and 16S data
+tax16S_meta_match<-intersect(rownames(tax16S_rare100_counts_t), 
+                           tax16S_meta_shared$SampleID)
+
+
+tax16S_rare100_counts_t<-tax16S_rare100_counts_t[tax16S_meta_match, ]
+tax16S_rare100_counts_t<-as.data.frame(tax16S_rare100_counts_t)
+
+# add an ICRName column to sequence count data
+tax16S_rare100_counts_t$ICRName<-
+    tax16S_meta_shared$ICRName[match(rownames(tax16S_rare100_counts_t),
+                                                tax16S_meta_shared$SampleID)]
+
+# group replicates together, make new dataframe that 
+# has the average counts of group replicates 
+tax16S_rare100_meancounts_t <- tax16S_rare100_counts_t %>%
+  group_by(ICRName) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop") %>%
+  as.data.frame() %>% 
+  column_to_rownames(var="ICRName")
+```
+
+## Average reps: its2
+
+```{r}
+# Transpose counts
+its2_rare100_counts_t<-t(its2_rare100_counts)
+
+# Select only the samples that were previously determined to be in both 
+# icr and 16S data
+its2_meta_match<-intersect(rownames(its2_rare100_counts_t), 
+                           rownames(its2_meta_shared))
+
+
+its2_rare100_counts_t<-its2_rare100_counts_t[its2_meta_match, ]
+its2_rare100_counts_t<-as.data.frame(its2_rare100_counts_t)
+
+# add an ICRName column to sequence count data
+its2_rare100_counts_t$ICRName<-
+    its2_meta_shared$ICRName[match(rownames(its2_rare100_counts_t),
+                                                rownames(its2_meta_shared))]
+
+
+# group replicates together, make new dataframe that 
+# has the average counts of group replicates 
+its2_rare100_meancounts_t <- its2_rare100_counts_t %>%
+  group_by(ICRName) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop") %>%
+  as.data.frame() %>% 
+  column_to_rownames(var="ICRName")
+```
+
+## Format: ICR
+
+```{r}
+
+# Define the variables to be used in the analysis
+icr_summarystats_list <- c(
+  "Mass_WeightedAve","HC_WeightedAve","OC_WeightedAve","NC_WeightedAve",
+  "NOSC_WeightedAve","AImod_WeightedAve", "Aliphatic_(%RA)",
+  "Polyphenolic_(%RA)","Condensed_Aromatics_(%RA)", "Peptide_like_(%RA)",
+  "Highly_Unsaturated_and_Phenolic_(%RA)"
+  
+)
+
+
+# Remove unused stats from the summary data
+icr_summary_stats <- icr_shared %>%
+  as.data.frame() %>%
+  dplyr::select(FSU_name, any_of(icr_summarystats_list))
+
+# rename column for consistency with other data sets
+icr_summary_stats <- icr_summary_stats %>%
+  rename(ICRSampleID = FSU_name)
+
+# Clean up FSU_IDs (sample names)
+icr_summary_stats <- icr_summary_stats %>%
+  mutate(ICRSampleID = gsub(".csv.RelAbun", "", ICRSampleID))
+
+icr_summary_stats <- icr_summary_stats %>%
+  dplyr::select(-ICRSampleID)
+
+
+```
+
+## Filter: CAZY GH
+
+```{r}
+#----------------------
+# Select only GH genes for analysis 
+#----------------------
+
+GHgenes<-colnames(cazy_rare100_meancounts_t)
+GHgenes<-GHgenes[!grepl("AA", GHgenes)]
+GHgenes<-GHgenes[!grepl("CBM", GHgenes)]
+GHgenes<-GHgenes[!grepl("GT", GHgenes)]
+GHgenes<-GHgenes[!grepl("CE", GHgenes)]
+GHgenes<-GHgenes[!grepl("PL", GHgenes)]
+GHgenes<-GHgenes[GHgenes != "GH0"]
+
+cazyGH_rare100_meancounts_t <- 
+  cazy_rare100_meancounts_t[, (colnames(cazy_rare100_meancounts_t) %in% 
+                               GHgenes)]
+
+```
+
+## Export: files needed for network analysis
+
+```{r}
+write.table(kegg_meta_repscombined, file="../Data/kegg_meta_repscombined.txt")
+write.table(kegg_rare100_meancounts_t, file="../Data/kegg_rare100_meancounts_t.txt")
+write.table(cazy_meta_repscombined, file="../Data/cazy_meta_repscombined.txt")
+write.table(cazyGH_rare100_meancounts_t, file="../Data/cazyGH_rare100_meancounts_t.txt")
+write.table(tax16S_meta_repscombined, file="../Data/tax16S_meta_repscombined.txt")
+write.table(tax16S_rare100_meancounts_t, file="../Data/tax16S_rare100_meancounts_t.txt")
+write.table(its2_meta_repscombined, file="../Data/its2_meta_repscombined.txt")
+write.table(its2_rare100_meancounts_t, file="../Data/its2_rare100_meancounts_t.txt")
+write.table(icr_summary_stats, file="../Data/icr_summary_stats.txt")
+
+```
+

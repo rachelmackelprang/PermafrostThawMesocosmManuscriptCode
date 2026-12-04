@@ -1,0 +1,849 @@
+---
+title: 'Permafrost thaw: 16S rRNA gene amplicons'
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  warning = FALSE,
+  message = FALSE
+)
+
+```
+
+## Load libraries and setup environment
+
+```{r}
+#load libraries
+library(tidyverse)
+library(qiime2R)
+library(ggplot2)
+library(RColorBrewer)
+library(vegan)
+library(phyloseq)
+library(coin)
+library(DESeq2)
+
+set.seed(42)
+
+#some ggplot2 theme-ing
+theme_set(theme_bw()) 
+```
+
+## Import data and create phyloseq object
+
+```{r}
+
+#import metadata
+meta<-read_tsv("../Data/NSF_16S_2w_2m_meta_updated.txt")
+
+#change anything of type 'chr' to a factor. Make the first column into row names
+meta<-meta %>% as.data.frame() %>% 
+ mutate_if(sapply(meta, is.character), as.factor) %>% 
+ column_to_rownames('SampleID')
+
+SDATA<-sample_data(meta)
+
+#create phyloseq object with feature table, tree, and taxonomy info from qiime
+
+physeq<-qza_to_phyloseq(
+  features="../Data/NSF_16S_2w_2m-table.qza",
+  tree="../Data/NSF_16S_2w_2m_rooted-tree.qza",
+  taxonomy = "../Data/taxonomy.qza")
+
+#add metadata to phyloseq object
+physeq<-merge_phyloseq(physeq, SDATA)
+
+```
+
+## Filter and rarify
+```{r}
+
+#Cutoff at 5000 based on sequences per sample.
+physeq<-prune_samples(sample_sums(physeq)>=5000, physeq)
+physeq_rare<-rarefy_even_depth(physeq, rngseed=42)
+physeq_rare_counts<-as.data.frame(t(otu_table(physeq_rare)))
+
+```
+
+
+## Ordinations
+
+### 2w/2m Ordination 
+
+```{r}
+# Select all cis and trans samples
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_cis_trans<-subset_samples(physeq_rare,  Type %in% types_to_keep)
+
+# keep taxa with counts >2 in more than 10% of samples. 
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>2) > (0.1*length(x)), TRUE)
+
+# ordination
+ord_bray_rare_cis_trans.nmds<-ordinate(physeq_rare_cis_trans, "NMDS", "bray")
+colors <- c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")
+
+# Plot
+p <- plot_ordination(
+  physeq_rare_cis_trans, ord_bray_rare_cis_trans.nmds,
+  color = "SoilType", shape = "CommSource"
+)
+
+p$layers <- list()  
+
+p +
+  # main layer: 2w -> white, 2m -> SoilType color
+  geom_point(
+    aes(fill = ifelse(Timepoint == "2w", "white", as.character(SoilType))),
+    size = 5, alpha = 0.9, stroke = 1.1
+  ) +
+  scale_shape_manual(values = c(AL = 21, H = 24, P = 22), name = "Community source") +
+  scale_color_manual(values = colors, name = "Soil origin") +
+
+  # includes the plot’s fill keys 'white' and SoilType labels, AND the legend keys '2w'/'2m')
+  scale_fill_manual(
+    name   = "Time point",
+    values = c(colors, white = "white", `2w` = "white", `2m` = "#4D4D4D"),
+    breaks = c("2w", "2m"),
+    labels = c("2w", "2m")
+  ) +
+
+  # legend-only layer
+  geom_point(
+    aes(fill = Timepoint),
+    shape = 21, size = 0.001, alpha = 0,   # invisible on panel
+    show.legend = TRUE
+  ) +
+
+  # make legend glyphs visible & smaller
+  guides(
+    fill  = guide_legend(override.aes = list(
+              shape = 21, size = 3, color = "black", stroke = 0.9, alpha = 1
+            )),
+    shape = guide_legend(override.aes = list(size = 3, stroke = 0.9)),
+    color = guide_legend(override.aes = list(size = 3))
+  ) +
+  ggtitle("16S rRNA Amplicons") +
+  theme(panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) 
+  
+
+```
+
+## PERMANOVA
+
+### 2w/2m PERMANOVA
+
+```{r}
+
+# Determine the effect of soil type, community source, and incubation time on community structure
+
+# Cis and trans samples
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_cis_trans<-subset_samples(physeq_rare,  Type %in% types_to_keep)
+
+
+# keep genes with counts >2 in more than 10% of samples. 
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>2) > (0.1*length(x)), TRUE)
+
+
+#extract count data
+counts_rare_cis_trans<-otu_table(t(physeq_rare_cis_trans))
+
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_cis_trans))
+meta_cis_trans<-meta[common.ids,]
+counts_rare_cis_trans<-counts_rare_cis_trans[common.ids,]
+
+# Drop levels
+meta_cis_trans<-droplevels(meta_cis_trans)
+
+# compute bray-curtis distance
+bray_2w_2m<-counts_rare_cis_trans %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+# permanova
+set.seed(42)
+adonis2(
+  bray_2w_2m ~ Timepoint*SoilType*CommSource,
+  data = meta_cis_trans,
+  permutations = 9999,
+  by = "terms"
+)
+
+```
+
+### 2w PERMANOVA
+
+```{r}
+#Determine the effect of community source and soil type on samples that have been thawed for two weeks
+
+#Cis and trans samples
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_2w<-subset_samples(physeq_rare,  
+                                         Type %in% types_to_keep & 
+                                         Timepoint=="2w")
+
+
+# keep taxa with counts >2 in more than 10% of samples. 
+physeq_rare_2w<-filter_taxa(physeq_rare_2w, 
+                            function(x) sum(x>2) > (0.1*length(x)), TRUE)
+                                      
+
+#extract count data
+counts_rare_2w<-otu_table(t(physeq_rare_2w))
+
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder so matching
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_2w))
+meta_2w<-meta[common.ids,]
+counts_rare_2w<-counts_rare_2w[common.ids,]
+
+
+#R can hold on to extra levels within factors, even if the samples having those levels have all been filtered away. This fixes that issue
+meta_2w<-droplevels(meta_2w)
+
+# compute bray-curtis distance
+bray_2w<-counts_rare_2w %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+#permanova
+
+set.seed(42)
+adonis2(
+  bray_2w ~  SoilType * CommSource,
+  data = meta_2w,
+  permutations = 9999,
+  by = "terms"
+)
+
+
+
+```
+
+### 2m PERMANOVA
+```{r}
+#Determine the effect of community source and soil type on samples that have been thawed for two months
+
+#Cis and trans samples
+types_to_keep<-c("Cis", "Trans")
+physeq_rare_cis_trans_2m<-subset_samples(physeq_rare, 
+                                         Type %in% types_to_keep & 
+                                         Timepoint=="2m")
+
+# keep taxa with counts >2 in more than 10% of samples.. 
+physeq_rare_cis_trans_2m<-filter_taxa(physeq_rare_cis_trans_2m, 
+                                      function(x) sum(x>2) > (0.1*length(x)), TRUE)
+                                      
+
+#extract count data
+counts_rare_cis_trans_2m<-otu_table(t(physeq_rare_cis_trans_2m))
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder so matching
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_cis_trans_2m))
+meta_2m<-meta[common.ids,]
+counts_rare_cis_trans_2m<-counts_rare_cis_trans_2m[common.ids,]
+
+#R can hold on to extra levels within factors, even if the samples having those levels have all been filtered away. This fixes that issue
+meta_2m<-droplevels(meta_2m)
+
+# compute bray-curtis distance
+bray_2m<-counts_rare_cis_trans_2m %>%
+  sqrt() %>%
+  vegdist(method="bray")
+
+
+set.seed(42)
+adonis2(
+  bray_2m ~  SoilType * CommSource,
+  data = meta_2m,
+  permutations = 9999,
+  by = "terms"
+)
+
+
+
+
+```
+
+
+
+
+## Magnitude of change across timepoints (T0->2w->2m)
+
+```{r}
+#---------------------------
+# Select samples to keep, remove low abundance genes, and format data
+#---------------------------
+types_to_keep <- c("Source", "Cis")
+physeq_rare_changes <- subset_samples(physeq_rare, Type %in% types_to_keep)
+
+physeq_rare_changes <- filter_taxa(
+  physeq_rare_changes,
+  function(x) sum(x > 2) > (0.1 * length(x)),
+  prune = TRUE
+)
+
+# Extract count data
+otu_mat <- as(otu_table(physeq_rare_changes), "matrix")
+if (taxa_are_rows(physeq_rare_changes)) {
+  otu_mat <- t(otu_mat)
+}
+counts_rare_changes <- as.data.frame(otu_mat)
+
+# Align metadata to count matrix row order
+common.ids <- intersect(rownames(counts_rare_changes), rownames(meta))
+counts_rare_changes <- counts_rare_changes[common.ids, , drop = FALSE]
+meta_changes <- droplevels(meta[common.ids, , drop = FALSE])
+meta_changes$SampleID <- rownames(meta_changes)
+
+meta_changes <- meta_changes %>%
+  mutate(
+    Timepoint = factor(Timepoint, levels = c("NotInc", "2w", "2m")),
+    SoilType  = factor(SoilType, levels = c("AL", "H", "P"))
+  )
+
+# bray-curtis distances
+bray_changes <- counts_rare_changes %>%
+  vegdist(method = "bray")
+
+# Because bray–curtis dissimilarities are not strictly Euclidean, PCoA can yield negative eigenvalues, which causes problems for ordinations. To ensure valid Euclidean geometry for downstream dist calcs (e.g., distances to centroids and sequential change), a Lingoes correction was used (using wcmdscale), which adjusts the distance matrix to remove negative eigenvalues. this  preservs overall dissimilarity structure.
+
+
+
+# Corrected PCoA (Lingoes correction)
+ord <- wcmdscale(bray_changes, eig = TRUE, add = "lingoes")
+
+site <- as.data.frame(ord$points) %>%
+  rownames_to_column("SampleID") %>%
+  left_join(
+    meta_changes %>% select(SampleID, SoilType, Timepoint),
+    by = "SampleID"
+  )
+
+axes <- setdiff(colnames(site), c("SampleID", "SoilType", "Timepoint"))
+
+# define group centroids in ordination space
+# groups samples by soil x time. for each group compute the mean coordinate
+# along each axis
+cent <- site %>%
+  group_by(SoilType, Timepoint) %>%
+  summarise(across(all_of(axes), mean), .groups = "drop")
+
+# eucl. dist. function
+# defines standard eucl dist for calculating the dist of each 
+# sample to its group centroid or dist to previous centroid
+euclid <- function(a, b) sqrt(sum((a - b)^2))
+
+# lookup tables for frozen and 2w centroids 
+cent_frozen <- cent %>%
+  filter(Timepoint == "NotInc") %>%
+  select(SoilType, all_of(axes)) %>%
+  rename_with(~ paste0(.x, "_Frozen"), all_of(axes))
+
+cent_2w <- cent %>%
+  filter(Timepoint == "2w") %>%
+  select(SoilType, all_of(axes)) %>%
+  rename_with(~ paste0(.x, "_2w"), all_of(axes))
+
+#--------------------------
+# Sequential distances
+# ---------------__----
+# determines how far each 2w sample is from the frozen centroid
+# of the same soil
+phase1 <- site %>%
+  filter(Timepoint == "2w") %>%
+  left_join(cent_frozen, by = "SoilType") %>%
+  rowwise() %>%
+  mutate(
+    D_seq = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_Frozen")))
+    )
+  ) %>%
+  ungroup() %>%
+  mutate(Phase = "Frozen→2w") %>%
+  select(SampleID, SoilType, Timepoint, Phase, D_seq)
+
+# determines how far each 2m sample is from the 2w centroids
+# of the same soil
+phase2 <- site %>%
+  filter(Timepoint == "2m") %>%
+  left_join(cent_2w, by = "SoilType") %>%
+  rowwise() %>%
+  mutate(
+    D_seq = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_2w")))
+    )
+  ) %>%
+  ungroup() %>%
+  mutate(Phase = "2w→2m") %>%
+  select(SampleID, SoilType, Timepoint, Phase, D_seq)
+
+phase_change <- bind_rows(phase1, phase2)
+
+#------------------
+# baseline dispersions
+#-------------------
+#rename centroid coordinates so we can join to sample data and 
+#compute within group distances (dispersion) in ordination space
+cent_for_disp <- cent %>%
+  rename_with(~ paste0(.x, "_cent"), all_of(axes))
+
+# calculate within-group dispersion for every sample 
+#(how far each sample is from its won group centroid)
+dist_tbl <- site %>%
+  left_join(cent_for_disp, by = c("SoilType", "Timepoint")) %>%
+  rowwise() %>%
+  mutate(
+    dist_to_group = euclid(
+      c_across(all_of(axes)),
+      c_across(all_of(paste0(axes, "_cent")))
+    )
+  ) %>%
+  ungroup() %>%
+  select(SampleID, SoilType, Timepoint, dist_to_group)
+
+# calculate dispersion for each soil at T0
+# (average dispersion for each soil at T0)
+base_p1 <- dist_tbl %>%
+  filter(Timepoint == "NotInc") %>%
+  group_by(SoilType) %>%
+  summarise(Baseline_mean = mean(dist_to_group), .groups = "drop") %>%
+  mutate(Phase = "Frozen→2w")
+
+# Baseline for Phase 2: dispersion of 2w samples
+# (average dispersion for each soil at 2w)
+base_p2 <- dist_tbl %>%
+  filter(Timepoint == "2w") %>%
+  group_by(SoilType) %>%
+  summarise(Baseline_mean = mean(dist_to_group), .groups = "drop") %>%
+  mutate(Phase = "2w→2m")
+
+baselines <- bind_rows(base_p1, base_p2)
+
+#------------------
+# normalized metric
+#------------------
+# Raw distances aren't directly comparable across soils b/c 
+# dispersion differs. This converts the raw distance of 
+# observed change/baseline dispersion. This allows us to look at 
+# the shift relative to the variability in that soil/timepoint. 
+phase_change <- phase_change %>%
+  left_join(baselines, by = c("SoilType", "Phase")) %>%
+  mutate(
+    Ratio_vsPhaseBaseline = D_seq / Baseline_mean,
+    Phase = factor(Phase, levels = c("Frozen→2w", "2w→2m")),
+    SoilType = factor(SoilType, levels = c("AL", "H", "P"))
+  )
+
+#-------------
+# plotting
+#-------------
+soil_cols <- c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")
+
+p_dat <- phase_change %>%
+  filter(is.finite(Ratio_vsPhaseBaseline))
+
+ggplot(p_dat, aes(SoilType, Ratio_vsPhaseBaseline)) +
+  geom_hline(yintercept = 1, linetype = 2) +
+  geom_boxplot(aes(fill = SoilType), outlier.shape = NA, width = 0.7) +
+  geom_jitter(color = "black", width = 0.1) +
+  facet_wrap(~ Phase, nrow = 1) +
+  scale_fill_manual(values = soil_cols, guide = "none") +
+  labs(
+    x = "Soil",
+    y = "Sequential change / reference-phase dispersion",
+    title = "Sequential community change by soil"
+  ) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.background = element_blank(),
+    strip.text = element_text(size = 12, face = "bold")
+  )
+
+
+#---------------------
+#  tests: soil differences for Frozen -> 2w 
+#------------------
+p12 <- phase_change %>%
+  filter(Phase == "Frozen→2w", is.finite(Ratio_vsPhaseBaseline)) %>%
+  mutate(SoilType = fct_drop(SoilType))
+
+# do normalized community differ among soils during the 
+# frozen-->2w time period?
+kw_MC_t0_2w <- coin::kruskal_test(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p12,
+  distribution = approximate(nresample = 99999)
+)
+pvalue(kw_MC_t0_2w)
+
+# post-hoc test, which soils differ from each other
+conover <- PMCMRplus::kwAllPairsConoverTest(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p12,
+  p.adjust.method = "BH"
+)
+conover
+
+
+#------------------
+# tests: soil differences for 2w -> 2m
+#-------------------
+p23 <- phase_change %>%
+  filter(Phase == "2w→2m", is.finite(Ratio_vsPhaseBaseline)) %>%
+  mutate(SoilType = fct_drop(SoilType))
+
+# do normalized community differ among soils during the 
+# frozen-->2w time period?
+kw_MC_2w2m <- coin::kruskal_test(
+  Ratio_vsPhaseBaseline ~ SoilType,
+  data = p23,
+  distribution = approximate(nresample = 99999)
+)
+pvalue(kw_MC_2w2m)
+
+
+
+```
+
+## Test for evidence of homogenizing selection
+
+```{r}
+# asks if gene structure becomes more similar during thaw
+
+#Cis, trans, and comp samples
+types_to_keep<-c("Cis", "Trans", "Comp")
+physeq_rare_cis_trans<-subset_samples(physeq_rare,  Type %in% types_to_keep)
+
+
+# keep taxa with counts >2 in more than 10% of samples.
+physeq_rare_cis_trans<-filter_taxa(physeq_rare_cis_trans, 
+                                   function(x) sum(x>2) > (0.1*length(x)), TRUE)
+
+
+#extract count data
+counts_rare_cis_trans<-otu_table(t(physeq_rare_cis_trans))
+
+
+#extract samples from metadata
+#Find the overlapping samples and get just the overlapping samples. Reorder
+common.ids<-intersect(rownames(meta), 
+                      rownames(counts_rare_cis_trans))
+meta_cis_trans<-meta[common.ids,]
+counts_rare_cis_trans<-counts_rare_cis_trans[common.ids,]
+
+
+#R can hold on to extra levels within factors, even if the samples having those levels have all been filtered away. This fixes that issue
+meta_cis_trans<-droplevels(meta_cis_trans)
+
+# square root transformation
+counts_sqrt <- sqrt(counts_rare_cis_trans)
+
+# compute bray-curtis distance
+bray_cis_trans<-counts_sqrt %>%
+  vegdist(method="bray")
+
+######### betadispr #########
+
+
+betadisp_rare_cis_trans<-betadisper(bray_cis_trans, 
+                                    meta_cis_trans$Timepoint, 
+                                    type="centroid")
+
+permutest(betadisp_rare_cis_trans, permutations = 9999)
+
+
+###Boxplot showing distance to centroids####
+
+#extract and format data
+bdisp_df <- data.frame(
+  group = betadisp_rare_cis_trans$group,
+  distances = betadisp_rare_cis_trans$distances
+)
+
+# refactor
+bdisp_df$group <- factor(bdisp_df$group, levels = c("2w", "2m"))
+
+
+#boxplot
+colors = c("#542785", "#5ca038")
+
+
+p = ggplot(bdisp_df, aes(x = group, y = distances, fill = group)) +
+  geom_boxplot(outlier.shape = NA) +
+  scale_fill_manual(values = colors) +
+  geom_jitter(shape = 16, position = position_jitter(0.1)) +
+  ggtitle("16S rRNA Amplicons") +
+  ylab("Distance to centroid") +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.text = element_text(size = 12),
+    axis.title = element_text(size = 15)
+  )
+
+ p       
+  
+
+######## Ordinations showing distances #######
+
+set.seed(42)
+counts_sqrt.nmds<-metaMDS(counts_sqrt, 
+                                    distance="bray",
+                                    k=2,
+                                    trymax=200)
+
+nmds_cis_trans.scores <- scores(counts_sqrt.nmds, display = "sites")
+
+nmds_cis_trans.df <- as.data.frame(nmds_cis_trans.scores)
+nmds_cis_trans.df$Timepoint <- meta_cis_trans$Timepoint  # Add group info
+
+cis_trans.centroids <- nmds_cis_trans.df %>%
+  group_by(Timepoint) %>%
+  summarize(NMDS1 = mean(NMDS1), NMDS2 = mean(NMDS2))
+
+#centroids<-cis_trans.centroids
+
+nmds_cis_trans.df <- nmds_cis_trans.df %>%
+  left_join(cis_trans.centroids, by = "Timepoint", suffix = c("", "_centroid"))
+
+find_hull <- function(df) df[chull(df$NMDS1, df$NMDS2), ]
+hulls <- nmds_cis_trans.df %>% group_by(Timepoint) %>% group_modify(~ find_hull(.x))
+
+tib_meta_cis_trans<-meta_cis_trans %>%
+  as_tibble(rownames = "samples")
+
+colors = c("#5ca038","#542785" )
+label_colors <- c("2m" = "#5ca038", "2w" = "#542785")
+
+p<-ggplot(nmds_cis_trans.df) +
+  scale_color_manual(values = colors) +
+  geom_polygon(data = hulls, aes(x = NMDS1, y = NMDS2, 
+                                 group = Timepoint, 
+                                 color = Timepoint),
+               fill = NA, linewidth = 0.5) +   
+  geom_segment(aes(x = NMDS1_centroid, 
+                   y = NMDS2_centroid, 
+                   xend = NMDS1, 
+                   yend = NMDS2, 
+                   color = Timepoint),
+               alpha = 0.1) +
+  geom_point(aes(x = NMDS1, y = NMDS2, color = Timepoint), size = 2) +
+  
+  geom_label(data = filter(cis_trans.centroids, Timepoint == "2w"), # Draw 2w label
+             aes(x = NMDS1, y = NMDS2, label = Timepoint),
+             inherit.aes = FALSE,
+             color = label_colors["2w"],
+             fill = "white", fontface = "bold", size = 5, label.size = 0.3) +
+  
+  geom_label(data = filter(cis_trans.centroids, Timepoint == "2m"), # Draw 2m label
+             aes(x = NMDS1, y = NMDS2, label = Timepoint),
+             inherit.aes = FALSE,
+             color = label_colors["2m"],
+             fill = "white", fontface = "bold", size = 5, label.size = 0.3) +
+  
+  labs(title = "16S rRNA Amplicons") +
+       #subtitle = paste("Stress =", round(nmds$stress, 3))) +
+  theme(panel.grid.major = element_blank(), 
+        panel.grid.minor = element_blank())
+
+p
+
+```
+
+
+## Differential abundance
+
+### deseq2 AL/H/P 2w
+
+```{r}
+# select samples to retain for analysis
+
+#Select cis, trans, competition samples
+types_to_keep<-c("Cis", "Trans")
+physeq_AHP_2w<-subset_samples(physeq_rare,  
+              Type %in% types_to_keep & 
+              Timepoint=="2w")
+
+
+# keep taxa with counts >49 in more than 10% of samples 
+physeq_AHP_2w<-filter_taxa(physeq_AHP_2w, 
+                            function(x) sum(x>49) > (0.1*length(x)), TRUE)
+
+#extract count data. 
+counts_AHP_2w<-as.data.frame(otu_table(physeq_AHP_2w))
+
+
+#Find the overlapping samples and get just the overlapping samples.
+common.ids<-intersect(rownames(meta), colnames(counts_AHP_2w))
+counts_AHP_2w<-counts_AHP_2w[,common.ids]
+meta_AHP_2w<-meta[common.ids,]
+
+meta_AHP_2w<-droplevels(meta_AHP_2w)
+
+
+dds_AHP_2w<-DESeqDataSetFromMatrix(
+      countData = counts_AHP_2w, 
+      colData = meta_AHP_2w,
+      # look for the effect of SoilType while controlling for CommSource
+      design =~ CommSource+SoilType)
+
+# Take a look at the model matrix
+dds_AHP_2w_model.matrix<-model.matrix(~SoilType, data=meta_AHP_2w)
+
+
+# estimate size factors using the positive-counts method
+dds_AHP_2w <- estimateSizeFactors(dds_AHP_2w, type = "poscounts")
+
+# run DESeq (will reuse existing size factors and not re-estimate)
+dds_AHP_2w <- DESeq(dds_AHP_2w)
+
+# Cutoff
+padj_cutoff = 0.05
+fold_change_cutoff = 1
+
+# generate results
+res_dds_AH_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "AL", "H"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+
+res_dds_AP_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "AL", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+res_dds_HP_2w<-results(dds_AHP_2w,
+                      contrast=c("SoilType", "H", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+
+# get significant results
+df_sig_res_dds_AH_2w <- res_dds_AH_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+  
+
+df_sig_res_dds_AP_2w <- res_dds_AP_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+
+df_sig_res_dds_HP_2w <- res_dds_HP_2w %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+
+
+```
+
+### deseq2 AL/H/P 2m
+
+```{r}
+# select samples to retain for analysis
+
+#Select cis, trans, competition samples
+types_to_keep<-c("Cis", "Trans")
+physeq_AHP_2m<-subset_samples(physeq_rare,  
+              Type %in% types_to_keep & 
+              Timepoint=="2m")
+
+# keep taxa with counts >49 in more than 10% of samples. 
+physeq_AHP_2m<-filter_taxa(physeq_AHP_2m, 
+                            function(x) sum(x>49) > (0.1*length(x)), TRUE)
+
+#extract count data. 
+counts_AHP_2m<-as.data.frame(otu_table(physeq_AHP_2m))
+
+
+#Find the overlapping samples and get just the overlapping samples.
+common.ids<-intersect(rownames(meta), colnames(counts_AHP_2m))
+counts_AHP_2m<-counts_AHP_2m[,common.ids]
+meta_AHP_2m<-meta[common.ids,]
+
+meta_AHP_2m<-droplevels(meta_AHP_2m)
+
+
+dds_AHP_2m<-DESeqDataSetFromMatrix(
+      countData = counts_AHP_2m, 
+      colData = meta_AHP_2m, 
+      design =~ CommSource+SoilType)
+
+# Take a look at the model matrix
+dds_AHP_2m_model.matrix<-model.matrix(~SoilType, data=meta_AHP_2m)
+
+
+# estimate size factors using the positive-counts method
+dds_AHP_2m <- estimateSizeFactors(dds_AHP_2m, type = "poscounts")
+
+# run DESeq (will reuse existing size factors and not re-estimate)
+dds_AHP_2m <- DESeq(dds_AHP_2m)
+
+# Cutoff
+padj_cutoff = 0.05
+fold_change_cutoff = 1
+
+# generate results
+res_dds_AH_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "AL", "H"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+
+res_dds_AP_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "AL", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+res_dds_HP_2m<-results(dds_AHP_2m,
+                      contrast=c("SoilType", "H", "P"),
+                      alpha=padj_cutoff,
+                      lfcThreshold = log2(fold_change_cutoff))
+
+
+
+# get significant results
+df_sig_res_dds_AH_2m <- res_dds_AH_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+  
+
+df_sig_res_dds_AP_2m <- res_dds_AP_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+
+df_sig_res_dds_HP_2m <- res_dds_HP_2m %>%
+            data.frame() %>%
+            filter(padj < padj_cutoff) %>%
+            rownames_to_column(var="ASV")
+
+
+```
+
+
+

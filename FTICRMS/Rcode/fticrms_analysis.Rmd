@@ -1,0 +1,415 @@
+---
+title: "Permafrost thaw: FTICR-MS analysis"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+## Load libraries and set themes
+
+```{r}
+#load libraries
+
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+
+library(ggplot2)
+library(readxl)
+library(patchwork)
+library(permute)
+library(compositions)
+library(PMA)
+library(psych)
+library(scales)
+
+shhh(library(tidyverse, warn.conflicts=FALSE))
+shhh(library(phyloseq, warn.conflicts=FALSE))
+shhh(library(vegan, warn.conflicts=FALSE))
+
+#Some ggplot2 theming
+theme_set(theme_bw()) 
+
+```
+
+
+## Import ICR data 
+
+```{r}
+
+#---------------------------
+# Import and format ICR 
+#---------------------------
+summary_icr_data<-read_excel("../Data/FTICRMS_Summary_Metrics.xlsx")
+
+summary_icr_df <- summary_icr_data %>%
+  filter(!is.na(CommSource), # remove NAs
+         Timepoint %in% c("T0", "2w", "2m"), 
+         Type %in% c("Cis", "Trans", "Source", "Comp")) %>%
+  mutate(DOC_mgL = as.double(DOC_mgL)) %>%
+  mutate(
+    SoilType = factor(SoilSource, levels = c("AL", "H", "P")),
+    Timepoint = factor(Timepoint, levels = c("T0", "2w", "2m")),
+    Group = factor(paste0(SoilType, "_", Timepoint),
+                   levels = c("AL_T0", "AL_2w", "AL_2m",
+                              "H_T0", "H_2w", "H_2m",
+                              "P_T0", "P_2w", "P_2m")) 
+  )
+
+#---------------------------
+# Import and format DOC data 
+#---------------------------
+doc_data<-read_excel("../Data/DOC.xlsx")
+doc_df <- doc_data %>%
+  mutate(DOC = as.double(DOC)) %>%
+  mutate(
+    SoilType = factor(SoilSource, levels = c("AL", "H", "P")),
+    Timepoint = factor(Timepoint, levels = c("T0", "2w", "2m")),
+    Group = factor(paste0(SoilSource, "_", Timepoint),
+                   levels = c("AL_T0", "AL_2w", "AL_2m",
+                              "H_T0", "H_2w", "H_2m",
+                              "P_T0", "P_2w", "P_2m")) 
+  )
+  
+
+# import formulae 
+formula_icr_data<-read_tsv("../Data/FTICRMS_formula.txt")
+
+# import metadata
+meta<-read_tsv("../Data/metadata_icr.txt")
+
+```
+
+
+## Transform and scale data
+
+```{r}
+#--------------------------
+# Define metrics to be used
+#--------------------------
+weighted_vars <- c(
+  "Mass_WeightedAve","HC_WeightedAve","OC_WeightedAve","NC_WeightedAve",
+  "NOSC_WeightedAve","AImod_WeightedAve"
+)
+
+ra_vars <- c(
+  "Aliphatic_(%RA)","Polyphenolic_(%RA)","Condensed_Aromatics_(%RA)",
+  "Peptide_like_(%RA)",
+  "Highly_Unsaturated_and_Phenolic_HighOC_(%RA)",
+  "Highly_Unsaturated_and_Phenolic_LowOC_(%RA)"
+)
+
+#--------------------------
+# transform and scale 
+#--------------------------
+# CLR-transform compositional (%RA) data
+ra_mat <- summary_icr_df %>% select(all_of(ra_vars)) + 1e-6
+ra_mat_prop <- ra_mat / rowSums(ra_mat)
+ra_clr <- clr(ra_mat_prop)
+
+# scale weighted metrics
+weighted_mat <- summary_icr_df %>% select(all_of(weighted_vars)) %>% scale()
+
+# combine into single matrix
+X_all <- cbind(weighted_mat, ra_clr)
+transf_scaled_metrics <- scale(X_all)  # final standardization
+
+```
+
+
+## PCA
+
+```{r}
+
+#---------------------------------------------
+# PCA on FT-ICR-MS metrics
+#---------------------------------------------
+pca_std <- prcomp(transf_scaled_metrics)
+
+# Combine PC scores with metadata
+pca_scores <- as.data.frame(pca_std$x) %>%
+  bind_cols(summary_icr_df %>% select(SampleID, SoilSource, Timepoint)) %>%
+  mutate(Timepoint = factor(Timepoint, levels = c("T0", "2w", "2m")))
+
+#---------------------------------------------
+# Summarize PC1 scores by SoilSource × Timepoint
+#-----------------------------------------
+pca_means <- pca_scores %>%
+  group_by(SoilSource, Timepoint) %>%
+  summarise(
+    mean_PC1 = mean(PC1, na.rm = TRUE),
+    se_PC1   = sd(PC1, na.rm = TRUE) / sqrt(n()),
+    .groups = "drop"
+  )
+
+#---------------------------------------------
+# Plot PC1 through thaw
+#---------------------------------------------
+pc1_plot <- ggplot() +
+  # Error bars behind points
+  geom_errorbar(
+    data = pca_means,
+    aes(x = Timepoint,
+        ymin = mean_PC1 - se_PC1,
+        ymax = mean_PC1 + se_PC1,
+        color = SoilSource),
+    width = 0.1,
+    linewidth = 0.3,
+    alpha = 0.8,
+    show.legend = FALSE
+  ) +
+  # Mean trend lines
+  geom_line(
+    data = pca_means,
+    aes(x = Timepoint, y = mean_PC1, color = SoilSource, group = SoilSource),
+    linewidth = 0.6
+  ) +
+  # Mean points
+  geom_point(
+    data = pca_means,
+    aes(x = Timepoint, y = mean_PC1, color = SoilSource),
+    size = 2, alpha = 0.9
+  ) +
+  scale_color_manual(values = c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")) +
+  theme_bw(base_size = 9) +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(size = 8),
+    axis.text.y = element_text(size = 9),
+    legend.position = "right"
+  ) +
+  labs(
+    title = "Change in oxidation continuum (PC1) through thaw",
+    y = "PC1 score (oxidation continuum)",
+    x = NULL,
+    color = "Soil type"
+  )
+
+pc1_plot
+
+
+
+```
+
+## PERMANOVA
+
+```{r}
+#---------------------------------------------
+# set up data
+#---------------------------------------------
+
+formula_t<-t(formula_icr_data)
+
+meta_permanova<-meta
+meta_permanova <- column_to_rownames(meta_permanova, var = "SampleID")
+
+
+# verify overlapping samples
+common.ids<-intersect(rownames(meta_permanova), rownames(formula_t))
+meta_permanova<-meta_permanova[common.ids,]
+formula_permanova<-formula_t[common.ids,]
+meta_permanova<-droplevels(meta_permanova)
+storage.mode(formula_permanova) <- "numeric"
+meta_permanova$Timepoint <- factor(meta_permanova$Timepoint, levels = c("T0", "2w", "2m"))
+
+
+#---------------------------------------------
+# Soil vs inoculum: Cis + Trans
+#---------------------------------------------
+
+keep_cis_trans <- meta_permanova$Type %in% c("Cis", "Trans")
+meta_cis_trans <- droplevels(meta_permanova[keep_cis_trans, ])
+formula_cis_trans <- formula_permanova[rownames(meta_cis_trans), ]
+formula_cis_trans <- formula_cis_trans[, colSums(formula_cis_trans > 0) >= 3]
+dist_cis_trans <- vegdist(decostand(formula_cis_trans, method = "hellinger"), method = "euclidean")
+
+set.seed(42)
+adonis2(dist_cis_trans ~ SoilType + CommSource, data = meta_cis_trans,
+        permutations = 9999, by = "margin")
+
+#---------------------------------------------
+# Source + Cis + Trans + Comp
+#---------------------------------------------
+
+keep_cis_trans_source_comp <- meta_permanova$Type %in% c("Cis", "Trans", "Source", "Comp")
+meta_cis_trans_source_comp <- droplevels(meta_permanova[keep_cis_trans_source_comp, ])
+formula_cis_trans_source_comp <- formula_permanova[rownames(meta_cis_trans_source_comp), ]
+formula_cis_trans_source_comp <- formula_cis_trans_source_comp[, colSums(formula_cis_trans_source_comp > 0) >= 3]
+dist_cis_trans_source_comp <- vegdist(decostand(formula_cis_trans_source_comp, method = "hellinger"), method = "euclidean")
+
+
+# Time point (permutations restricted within soil type; use Timepoint row only)
+set.seed(42)
+adonis2(dist_cis_trans_source_comp ~ SoilType + Timepoint, data = meta_cis_trans_source_comp,
+        permutations = how(blocks = meta_cis_trans_source_comp$SoilType, nperm = 9999),
+        by = "margin")
+
+```
+
+
+
+# DOC
+```{r}
+
+doc_plot<- ggplot(doc_df, aes(x = Group, y = DOC))+
+        
+      geom_boxplot(color = "black", fill = NA, outlier.shape = NA, size = 0.3) +
+      geom_jitter(aes(color = SoilType), width = 0.2, size = 1.5, alpha = 0.8) +
+      scale_color_manual(values = c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")) +
+      scale_x_discrete(
+        labels = rep(c("T0", "2w", "2m"), times = 3)  # ← Replace AL_T0 → T0, etc.
+      ) +
+      theme_bw(base_size = 12) +
+      labs(
+        #title = metric_titles[[varname]],
+        y = "DOC mg/L",
+        x = NULL,
+        color = "Soil type"
+      ) +
+      theme(
+        legend.position = "none",
+        axis.text.x = element_text(size = 8, angle = 55, hjust = 1,),
+        axis.text.y = element_text(size = 8),
+        axis.title.y = element_text(size = 9),
+        plot.title = element_blank(),
+        panel.grid.major.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        plot.margin = margin(2, 5, 2, 5)
+      )
+```
+
+
+# Plot subset of metric panels and combine with pca plot and doc plot
+
+```{r}
+
+#--------------------------
+# Define metric labels
+#--------------------------
+oxidation_metrics <- c(
+  "NOSC_WeightedAve",
+  "Aliphatic_(%RA)",
+  "Peptide_like_(%RA)",
+  "HC_WeightedAve",
+  "AImod_WeightedAve",
+  #"OC_WeightedAve",
+  "Mass_WeightedAve",
+  "Polyphenolic_(%RA)"
+)
+
+# Titles for each metric (to appear as plot titles)
+metric_titles <- c(
+  "NOSC_WeightedAve"       = "NOSC",
+  "AImod_WeightedAve"      = "AImod",
+  "HC_WeightedAve"         = "H/C Ratio",
+  "OC_WeightedAve"         = "O/C Ratio",
+  "Mass_WeightedAve"       = "Molecular Mass",
+  "Aliphatic_(%RA)"        = "Aliphatic compounds",
+  "Peptide_like_(%RA)"     = "Peptide-like compounds",
+  "Polyphenolic_(%RA)"     = "Polyphenolic compounds"
+)
+
+# Y-axis label type for each metric
+metric_ylabels <- c(
+  "NOSC_WeightedAve"       = "NOSC",
+  "AImod_WeightedAve"      = "AImod",
+  "HC_WeightedAve"         = "H/C",
+  "OC_WeightedAve"         = "O/C",
+  "Mass_WeightedAve"       = "Mass",
+  "Aliphatic_(%RA)"        = "Aliphatic (%RA)",
+  "Peptide_like_(%RA)"     = "Peptide like (%RA)",
+  "Polyphenolic_(%RA)"     = "Polyphenolics (%RA)"
+)
+
+
+summary_icr_df <- summary_icr_data %>%
+  filter(!is.na(CommSource), # remove NAs
+         Timepoint %in% c("T0", "2w", "2m"), 
+         Type %in% c("Cis", "Trans", "Source", "Comp")) %>%
+  mutate(DOC_mgL = as.double(DOC_mgL)) %>%
+  mutate(
+    SoilType = factor(SoilSource, levels = c("AL", "H", "P")),
+    Timepoint = factor(Timepoint, levels = c("T0", "2w", "2m")),
+    Group = factor(paste0(SoilType, "_", Timepoint),
+                   levels = c("AL_T0", "AL_2w", "AL_2m",
+                              "H_T0", "H_2w", "H_2m",
+                              "P_T0", "P_2w", "P_2m")) 
+  )
+
+
+#--------------------------
+# Function for per-metric boxplots
+#--------------------------
+fticr_boxplot <- function(data, variables, metric_titles, metric_ylabels) {
+  data_long <- data %>%
+    filter(!is.na(Group),
+           Timepoint %in% c("T0", "2w", "2m")) %>%
+    pivot_longer(cols = all_of(variables),
+                 names_to = "Metric", values_to = "Value") %>%
+    drop_na(Value)
+
+  plot_list <- lapply(variables, function(varname) {
+    ggplot(filter(data_long, Metric == varname),
+           aes(x = Group, y = Value)) +
+      geom_boxplot(color = "black", fill = NA, outlier.shape = NA, size = 0.3) +
+      geom_jitter(aes(color = SoilType), width = 0.2, size = 1.5, alpha = 0.8) +
+      scale_color_manual(values = c(AL = "#FC4E07", H = "#E7B800", P = "#00AFBB")) +
+      scale_x_discrete(
+        labels = rep(c("T0", "2w", "2m"), times = 3)  # ← Replace AL_T0 → T0, etc.
+      ) +
+      theme_bw(base_size = 12) +
+      labs(
+        title = metric_titles[[varname]],
+        y = metric_ylabels[[varname]],
+        x = NULL,
+        color = "Soil type"
+      ) +
+      theme(
+        legend.position = "none",
+        axis.text.x = element_text(size = 8, angle = 55, hjust = 1,),
+        axis.text.y = element_text(size = 8),
+        axis.title.y = element_text(size = 9),
+        plot.title = element_blank(),
+        panel.grid.major.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        plot.margin = margin(2, 5, 2, 5)
+      )
+  })
+  
+  return(plot_list)
+}
+
+#--------------------------
+# Generate plots and combine
+#--------------------------
+metric_plots <- fticr_boxplot(summary_icr_df,
+                              oxidation_metrics,
+                              metric_titles,
+                              metric_ylabels)
+
+combined_figure <- wrap_plots(
+  c(list(doc_plot,pc1_plot), metric_plots),
+  ncol = 3
+) #+
+  #plot_annotation(
+  #  title = "FT-ICR-MS Oxidation Continuum and Component Metrics",
+  #  theme = theme(plot.title = element_text(hjust = 0.5, size = 18, face = "bold"))
+  #)
+
+combined_figure
+
+#ggsave(file="../Figures/combined.pdf", combined_figure, width = 7, height= 6)
+
+```
+
+
+

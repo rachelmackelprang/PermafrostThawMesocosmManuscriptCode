@@ -1,0 +1,37 @@
+# macOS system files
+.DS_Store
+
+# RStudio temporary files
+.Rproj.user/
+
+# R session files
+.Rhistory
+.RData
+.Ruserdata
+
+# R temporary files
+.Rapp.history
+.Rproj.user
+
+# other files and directories
+
+/manuscript_resubmission
+/manuscript_submission
+/NetworkAnalysis/Data/old
+/NetworkAnalysis/Data/temp
+/NetworkAnalysis/Rcode/knitted_pdfs
+/NetworkAnalysis/Rcode/old
+/NetworkAnalysis/Figures
+NetworkAnalysis/Graphs/kegg_network_2w.gml
+NetworkAnalysis/Graphs/kegg_network_2m.gml
+NetworkAnalysis/Graphs/cazy_2w_networkoutput_test.gml
+NetworkAnalysis/Graphs/cazy_2m_networkoutput.gml
+16S_rRNA/Rcode/PFThaw_16S_2w2m.pdf
+/FTICRMS/Rcode/Old
+FTICRMS/Rcode/fticrms_analysis.pdf
+/FTICRMS/OldData
+FTICRMS/Data/oldFTICRMS_Summary_Metrics.xlsx
+KEGG/Rcode/KEGG.pdf
+/ITS2/Figures
+ITS2/Rcode/PFThaw_its2_Rcode.pdf
+cazyGH/Data/GH_categories_deseq2genes.xlsx

@@ -1,0 +1,690 @@
+---
+title: 'Permafrost thaw: Network analysis, 2w, KEGG genes'
+output:
+  pdf_document:
+    toc: true
+    number_sections: true
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  warning = FALSE,
+  message = FALSE,
+  eval=TRUE
+)
+```
+
+## Load libraries
+
+```{r}
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+
+library(ggplot2)
+library(FactoMineR)
+library(doParallel)
+library(doRNG)
+shhh(library(igraph))
+
+
+shhh(library(tidyverse, warn.conflicts=FALSE))
+shhh(library(vegan, warn.conflicts=FALSE))
+shhh(library(phyloseq, warn.conflicts=FALSE))
+shhh(library(mixOmics, warn.conflicts=FALSE))
+shhh(library(compositions, warn.conflicts=FALSE))
+shhh(library(MatrixCorrelation, warn.conflicts=FALSE))
+
+```
+
+## Import: processed datafiles
+
+```{r}
+kegg_meta_repscombined<-read.table(file="../Data/kegg_meta_repscombined.txt", check.names=FALSE)
+kegg_rare100_meancounts_t<-read.table(file="../Data/kegg_rare100_meancounts_t.txt", check.names=FALSE)
+cazy_meta_repscombined<-read.table(file="../Data/cazy_meta_repscombined.txt", check.names=FALSE)
+cazyGH_rare100_meancounts_t<-read.table( file="../Data/cazyGH_rare100_meancounts_t.txt", check.names=FALSE)
+tax16S_meta_repscombined<-read.table( file="../Data/tax16S_meta_repscombined.txt", check.names=FALSE)
+tax16S_rare100_meancounts_t<-read.table( file="../Data/tax16S_rare100_meancounts_t.txt", check.names=FALSE)
+its2_meta_repscombined<-read.table(file="../Data/its2_meta_repscombined.txt", check.names=FALSE)
+its2_rare100_meancounts_t<-read.table(file="../Data/its2_rare100_meancounts_t.txt", check.names=FALSE)
+icr_summary_stats<-read.table(file="../Data/icr_summary_stats.txt", check.names=FALSE)
+
+```
+
+## Filter: 2 weeks
+
+```{r}
+
+#---------------------------
+# KEGG: select 2w samples
+#---------------------------
+
+kegg_meta_2w <- kegg_meta_repscombined[
+  kegg_meta_repscombined$Timepoint == "2w", 
+]
+
+samples_to_keep <- rownames(kegg_meta_2w)
+
+kegg_rare100_meancounts_t_2w <- kegg_rare100_meancounts_t[
+  rownames(kegg_rare100_meancounts_t) %in% samples_to_keep, ]
+
+#filter low abundance genes
+min_samples <- ceiling(0.1 * nrow(kegg_rare100_meancounts_t_2w))
+kegg_rare100_meancounts_t_2w <- kegg_rare100_meancounts_t_2w[,
+                  colSums(kegg_rare100_meancounts_t_2w > 499) 
+                                    >=  min_samples]
+
+#---------------------------
+# CAZy: select 2w samples
+#---------------------------
+
+cazy_meta_2w <- cazy_meta_repscombined[
+  cazy_meta_repscombined$Timepoint == "2w", 
+]
+
+samples_to_keep <- rownames(cazy_meta_2w)
+
+cazyGH_rare100_meancounts_t_2w <- cazyGH_rare100_meancounts_t[
+  rownames(cazyGH_rare100_meancounts_t) %in% samples_to_keep, ]
+
+#filter low abundance genes
+min_samples <- ceiling(0.1 * nrow(cazyGH_rare100_meancounts_t_2w))
+cazyGH_rare100_meancounts_t_2w <- cazyGH_rare100_meancounts_t_2w[,
+                  colSums(cazyGH_rare100_meancounts_t_2w > 49) 
+                                    >=  min_samples]
+
+#---------------------------
+# 16S: select 2w samples
+#---------------------------
+tax16S_meta_2w <- tax16S_meta_repscombined[
+  tax16S_meta_repscombined$Timepoint == "2w", 
+]
+
+samples_to_keep <- rownames(tax16S_meta_2w)
+
+tax16S_rare100_meancounts_t_2w <- tax16S_rare100_meancounts_t[
+  rownames(tax16S_rare100_meancounts_t) %in% samples_to_keep, ]
+
+
+#filter taxa
+min_samples <- ceiling(0.1 * nrow(tax16S_rare100_meancounts_t_2w))
+tax16S_rare100_meancounts_t_2w <- tax16S_rare100_meancounts_t_2w[,
+                  colSums(tax16S_rare100_meancounts_t_2w > 4) 
+                                    >=  min_samples]
+
+#---------------------------
+# its2: select 2w samples
+#---------------------------
+its2_meta_2w <- its2_meta_repscombined[
+  its2_meta_repscombined$Timepoint == "2w", 
+]
+
+samples_to_keep <- rownames(its2_meta_2w)
+
+its2_rare100_meancounts_t_2w <- its2_rare100_meancounts_t[
+  rownames(its2_rare100_meancounts_t) %in% samples_to_keep, ]
+
+#filter taxa
+#keep those that have counts > 2 in at least 10% of samples
+min_samples <- ceiling(0.1 * nrow(its2_rare100_meancounts_t_2w))
+its2_rare100_meancounts_t_2w <- its2_rare100_meancounts_t_2w[,
+                  colSums(its2_rare100_meancounts_t_2w > 4) 
+                                    >=  min_samples]
+
+
+#---------------------------
+# ICR: select 2w samples
+#---------------------------
+
+icr_summary_stats_2w <- icr_summary_stats[
+  rownames(icr_summary_stats) %in% samples_to_keep, ]
+
+```
+
+
+## Data transformation and organization
+
+```{r}
+# CLR transformation
+kegg_2w.clr <- clr(kegg_rare100_meancounts_t_2w + 1)
+tax16S_2w.clr <- clr(tax16S_rare100_meancounts_t_2w + 1)
+its2_2w.clr   <- clr(its2_rare100_meancounts_t_2w + 1)
+
+# ICR: split compositional vs continuous, log-transform compositional
+icr_2w_comp <- icr_summary_stats_2w[, grepl("%RA", colnames(icr_summary_stats_2w))]
+icr_2w_cont <- icr_summary_stats_2w[, !grepl("%RA", colnames(icr_summary_stats_2w))]
+icr_2w_comp.log <- log1p(icr_2w_comp * 100)
+icr_2w.trns <- data.frame(
+  icr_2w_comp.log,
+  icr_2w_cont,
+  check.names = FALSE
+)
+
+# ICR dimensionality reduction via signed-correlation clustering
+cor_matrix <- cor(icr_2w.trns, use = "pairwise.complete.obs")
+cor_dist <- as.dist(1 - cor_matrix)
+hc <- hclust(cor_dist, method = "complete")
+clusters_k4 <- cutree(hc, k = 4)
+
+# Extract PC1 per cluster
+icr_components <- list()
+
+for (i in 1:4) {
+  members <- names(clusters_k4[clusters_k4 == i])
+  
+  if (length(members) == 1) {
+    icr_components[[i]] <- scale(icr_2w.trns[, members, drop = FALSE])
+    colnames(icr_components[[i]]) <- members
+  } else {
+    pc <- prcomp(icr_2w.trns[, members], center = TRUE, scale. = TRUE)
+    scores <- pc$x[, 1, drop = FALSE]
+    colnames(scores) <- paste0("cluster", i, "_PC1")
+    icr_components[[i]] <- scores
+  }
+}
+
+icr_2w.reduced <- do.call(cbind, icr_components)
+
+# Assign interpretable names
+cluster_labels <- c(
+  "Biolability 1",   # Cluster 1: aliphatic, peptide-like, HC
+  "Recalcitrance 1", # Cluster 2: NOSC, polyphenolic, OC, AImod, condensed aromatics)
+  "Recalictrance 2", # Cluster 3: Highly unsat polyph, mass
+  "Biolability 2"    # Cluster 4: NC
+)
+colnames(icr_2w.reduced) <- cluster_labels
+
+# Flip Biolability for consistency (check  loadings)
+ icr_2w.reduced[, "Biolability 1"] <- -1 * icr_2w.reduced[, "Biolability 1"]
+
+# Ensure consistent sample ordering 
+sample_order <- rownames(kegg_meta_2w)
+kegg_2w.clr <- kegg_2w.clr[sample_order, ]
+icr_2w.reduced <- icr_2w.reduced[sample_order, ]
+tax16S_2w.clr  <- tax16S_2w.clr[sample_order, ]
+its2_2w.clr    <- its2_2w.clr[sample_order, ]
+
+# Make block list 
+kegg_16S_ITS_icr_2w.list <- list(
+  kegg   = kegg_2w.clr,
+  tax16S = tax16S_2w.clr,
+  its2   = its2_2w.clr,
+  icr    = icr_2w.reduced
+)
+```
+
+
+## RV-weighted design matrix
+
+```{r}
+
+rv_design <- matrix(0, 4, 4,
+                    dimnames = list(names(kegg_16S_ITS_icr_2w.list),
+                                    names(kegg_16S_ITS_icr_2w.list)))
+
+bn <- names(kegg_16S_ITS_icr_2w.list)
+for (i in 1:3) {
+  for (j in (i+1):4) {
+    rv <- coeffRV(kegg_16S_ITS_icr_2w.list[[i]],
+                  kegg_16S_ITS_icr_2w.list[[j]])
+    rv_design[i, j] <- rv_design[j, i] <- rv$rv
+  }
+}
+diag(rv_design) <- 0
+
+```
+
+## CV
+
+```{r}
+
+# function: within-fold transformation
+transform_fold_data <- function(fold_idx, raw_counts_list, icr_reduced) {
+  fold_list <- list()
+  for (block in c("kegg", "tax16S", "its2")) {
+    fold_raw <- raw_counts_list[[block]][fold_idx, , drop = FALSE]
+    fold_list[[block]] <- clr(fold_raw + 1)
+  }
+  fold_list[["icr"]] <- icr_reduced[fold_idx, , drop = FALSE]
+  return(fold_list)
+}
+
+# Raw counts for within-fold CLR
+raw_counts_list <- list(
+  kegg   = kegg_rare100_meancounts_t_2w,
+  tax16S = tax16S_rare100_meancounts_t_2w,
+  its2   = its2_rare100_meancounts_t_2w
+)
+for (nm in names(raw_counts_list)) {
+  raw_counts_list[[nm]] <- raw_counts_list[[nm]][sample_order, ]
+}
+
+ penalties <- c(
+     kegg   = 0.5,
+     tax16S = 0.6,
+     its2   = 0.55 ,
+     icr    = 1.00    # keep all
+   )
+
+
+set.seed(42)
+n_repeats <- 200
+n_folds   <- 5
+n_samples <- nrow(kegg_2w.clr)
+total_fits <- n_repeats * n_folds
+
+n_cores <- detectCores() - 2
+cat(sprintf("Using %d cores\n", n_cores))
+
+cl <- makeCluster(n_cores)
+registerDoParallel(cl)
+
+clusterExport(cl, c(
+  "kegg_16S_ITS_icr_2w.list", "rv_design", "penalties",
+  "raw_counts_list", "icr_2w.reduced",
+  "transform_fold_data", "n_folds", "n_samples"
+))
+
+invisible(clusterEvalQ(cl, {
+  library(mixOmics)
+  library(compositions)
+}))
+
+cv_results <- foreach(
+  rep = 1:n_repeats,
+  .packages = c("mixOmics", "compositions")
+) %dorng% {
+  
+  folds <- sample(rep(1:n_folds, length.out = n_samples))
+  rep_selected <- list()
+  
+  for (k in 1:n_folds) {
+    fold_idx <- which(folds != k)
+    X_fold <- transform_fold_data(fold_idx, raw_counts_list, icr_2w.reduced)
+    
+    res <- tryCatch(
+      wrapper.sgcca(
+        X       = X_fold,
+        design  = rv_design,
+        penalty = penalties,
+        ncomp   = 1,
+        scale   = TRUE
+      ),
+      error = function(e) NULL
+    )
+    
+    if (!is.null(res)) {
+      selected <- lapply(names(res$loadings), function(block) {
+        loadings_mat <- res$loadings[[block]]
+        rownames(loadings_mat)[
+          loadings_mat[, 1] != 0 
+        ]
+      })
+      names(selected) <- names(res$loadings)
+      rep_selected[[length(rep_selected) + 1]] <- selected
+    }
+  }
+  
+  rep_selected
+}
+
+stopCluster(cl)
+
+# Aggregate results 
+feature_selection_counts <- list(
+  kegg   = setNames(rep(0, ncol(kegg_16S_ITS_icr_2w.list$kegg)),
+                    colnames(kegg_16S_ITS_icr_2w.list$kegg)),
+  tax16S = setNames(rep(0, ncol(kegg_16S_ITS_icr_2w.list$tax16S)),
+                    colnames(kegg_16S_ITS_icr_2w.list$tax16S)),
+  its2   = setNames(rep(0, ncol(kegg_16S_ITS_icr_2w.list$its2)),
+                    colnames(kegg_16S_ITS_icr_2w.list$its2)),
+  icr    = setNames(rep(0, ncol(kegg_16S_ITS_icr_2w.list$icr)),
+                    colnames(kegg_16S_ITS_icr_2w.list$icr))
+)
+
+n_success <- 0
+for (rep_result in cv_results) {
+  for (fold_result in rep_result) {
+    n_success <- n_success + 1
+    for (block in names(fold_result)) {
+      feature_selection_counts[[block]][fold_result[[block]]] <-
+        feature_selection_counts[[block]][fold_result[[block]]] + 1
+    }
+  }
+}
+
+cv_errors <- total_fits - n_success
+
+obs_counts <- feature_selection_counts
+
+```
+
+
+## Select robust features via stability selection
+```{r}
+#-------------------------------------------
+# Select robust features via stability selection
+#-------------------------------------------
+
+total_fits <- n_repeats * n_folds
+stability_threshold <- 0.8
+count_threshold <- stability_threshold * total_fits
+
+robust_features_df <- bind_rows(
+  lapply(names(feature_selection_counts), function(block) {
+    counts <- feature_selection_counts[[block]]
+    data.frame(
+      feature        = names(counts),
+      count          = unname(counts),
+      selection_prob = round(unname(counts) / total_fits, 3),
+      block          = block
+    )
+  })
+)
+
+# Apply threshold to kegg, tax16S, its2. keep all icr
+robust_features_df <- robust_features_df[
+  (robust_features_df$block == "icr") |
+  (robust_features_df$count > count_threshold), ]
+
+kegg_vars   <- robust_features_df$feature[robust_features_df$block == "kegg"]
+tax16S_vars <- robust_features_df$feature[robust_features_df$block == "tax16S"]
+its2_vars   <- robust_features_df$feature[robust_features_df$block == "its2"]
+icr_vars    <- robust_features_df$feature[robust_features_df$block == "icr"]
+
+robust_list <- list(
+  kegg   = kegg_2w.clr[, kegg_vars, drop = FALSE],
+  tax16S = tax16S_2w.clr[, tax16S_vars, drop = FALSE],
+  its2   = its2_2w.clr[, its2_vars, drop = FALSE],
+  icr    = icr_2w.reduced[, icr_vars, drop = FALSE]
+)
+
+
+```
+
+## Final model
+
+```{r}
+#-------------------
+# Final Model 
+#-------------------
+
+penalties_final <- c(
+  kegg   = 1.0,
+  tax16S = 1.0,
+  its2   = 1.0,
+  icr    = 1.0
+)
+
+
+final_res <- wrapper.sgcca(
+  X       = robust_list,
+  design  = rv_design,      # same design used in CV
+  penalty = penalties_final,  
+  ncomp   = 1,
+  scale   = TRUE
+)
+
+
+# Network
+kegg_16S_ITS_icr_2w.sgcca_net <- network(final_res, blocks = c(1, 2, 3, 4),
+                                          cutoff = 0.5, size.node = 0.1)
+g <- kegg_16S_ITS_icr_2w.sgcca_net$gR
+
+#saveRDS(g, file = "../Data/kegg_2w_networkoutput.rds")
+
+plotLoadings(final_res)
+
+```
+
+## Network clustering and viewing
+
+```{r}
+# import RDS file (if graph wasn't generated in the previous section)
+#g <- readRDS("../Data/kegg_2w_networkoutput.rds")
+
+
+#-------------------
+# For visualization, determine if features are positively or negatively 
+# correlated and assign the correct sign
+#-------------------
+
+# Build combined feature matrix (sample x feature)
+all_features <- list(
+  kegg   = kegg_2w.clr,
+  tax16S = tax16S_2w.clr,
+  its2 = its2_2w.clr,
+  icr    = icr_2w.reduced
+)
+combined_matrix <- do.call(cbind, all_features)
+
+# Get edge list from igraph
+edge_df <- igraph::as_data_frame(g, what = "edges")
+
+# remove prefix added by mixomics
+from <- sub("_[^_]+$", "", edge_df$from)
+to <- sub("_[^_]+$", "", edge_df$to)
+
+colnames(combined_matrix)<-sub("^[A-Za-z0-9]+\\.", "", colnames(combined_matrix))
+
+# calculate correlations for each edge
+true_corrs <- mapply(cor, 
+                     x = as.data.frame(combined_matrix)[, from], 
+                     y = as.data.frame(combined_matrix)[, to],
+                     MoreArgs = list(use = "pairwise.complete.obs"))
+
+cor_df <- tibble(
+  from = from,
+  to = to,
+  correlation = true_corrs
+)
+
+# Update edge weights and signs in the igraph object
+E(g)$correlation <- true_corrs
+E(g)$sign <- ifelse(true_corrs > 0, "positive", "negative")
+E(g)$old_weight<-E(g)$weight
+
+# Change the weight sign so it agrees with the correlation values
+E(g)$weight[E(g)$sign == "negative" & E(g)$old_weight > 0] <- 
+  -E(g)$old_weight[E(g)$sign == "negative" & E(g)$old_weight > 0]
+
+E(g)$weight[E(g)$sign == "positive" & E(g)$old_weight < 0] <- 
+  -E(g)$old_weight[E(g)$sign == "positive" & E(g)$old_weight < 0]
+
+
+#------------------------------------------------------------
+# annotate features with soil in which they are most abundant
+#------------------------------------------------------------
+
+top_soil_per_feature <- function(feature_matrix, soil_types) {
+  t(apply(feature_matrix, 2, function(x) {
+    tapply(x, soil_types, mean)
+  }))
+}
+
+kegg_soil_enrich    <- top_soil_per_feature(kegg_2w.clr, kegg_meta_2w$SoilType)
+tax16S_soil_enrich  <- top_soil_per_feature(tax16S_2w.clr, kegg_meta_2w$SoilType)
+its2_soil_enrich  <- top_soil_per_feature(its2_2w.clr, kegg_meta_2w$SoilType)
+icr_soil_enrich     <- top_soil_per_feature(icr_2w.reduced, kegg_meta_2w$SoilType)
+
+kegg_soil   <- apply(kegg_soil_enrich, 1, function(x) names(which.max(x)))
+tax16S_soil <- apply(tax16S_soil_enrich, 1, function(x) names(which.max(x)))
+its2_soil <- apply(its2_soil_enrich, 1, function(x) names(which.max(x)))
+icr_soil    <- apply(icr_soil_enrich, 1, function(x) names(which.max(x)))
+
+nodes_df <- data.frame(
+  label = V(g)$label,
+  block = V(g)$group,
+  stringsAsFactors = FALSE
+)
+nodes_df$soil <- NA
+
+annotate_block_soil <- function(nodes_df, block_name, soil_map) {
+  rows <- nodes_df$block == block_name
+  matched <- match(nodes_df$label[rows], names(soil_map))
+  nodes_df$soil[rows] <- soil_map[matched]
+  return(nodes_df)
+}
+
+nodes_df <- annotate_block_soil(nodes_df, "kegg", kegg_soil)
+nodes_df <- annotate_block_soil(nodes_df, "tax16S", tax16S_soil)
+nodes_df <- annotate_block_soil(nodes_df, "its2", its2_soil)
+nodes_df <- annotate_block_soil(nodes_df, "icr", icr_soil)
+
+# add soil to graph
+V(g)$soil  <- nodes_df$soil
+
+
+#-----------------------------------------
+# add taxonomic and functional annotations
+#-----------------------------------------
+
+# read the annotations file
+annotations <-read_excel("../Data/network_annotations.xlsx")
+
+# add annotation to graph
+gclust_nodes <- igraph::as_data_frame(g, what = "vertices")
+add_annotations_df <- left_join(gclust_nodes, annotations, by = "label")
+#write_tsv(add_annotations_df, file="temp.txt")
+
+new_g <- set_vertex_attr(g, "Taxon", index = V(g), value = add_annotations_df$Tax)
+new_g <- set_vertex_attr(new_g, "GH_fam", index = V(new_g), value = add_annotations_df$GH_fam)
+new_g <- set_vertex_attr(new_g, "Lineage", index = V(new_g), value = add_annotations_df$Lineage)
+
+verts <- igraph::as_data_frame(new_g, what = "vertices")
+
+#---------------
+# cluster nodes
+#---------------
+
+g_clust<-new_g
+
+set.seed(42)
+network_clusters <- cluster_spinglass(g_clust, 
+                          weights = E(g_clust)$weight, 
+                          spins = 25, 
+                          implementation = "neg",
+                          gamma = 1
+                          )
+
+V(g_clust)$spinglass_cluster <- membership(network_clusters)
+
+#----------------------------------
+# export graph for viewing in gephi
+#----------------------------------
+
+# set neg weights to 0 for viewing in gephi
+
+E(g_clust)$weight<-ifelse(E(g_clust)$weight < 0, 0, 
+                       E(g_clust)$weight)
+#write_graph(g_clust,
+#  file = "../Graphs/kegg_network_2w.gml", format = "gml")
+
+verts <- igraph::as_data_frame(g_clust, what = "vertices")
+
+write_tsv(verts, file="../Data/kegg_verts_2w.txt")
+```
+
+## Stats 16S
+```{r}
+# make table
+df_16S <- subset(verts, group == "tax16S")
+tax16S_matrix <- table(df_16S$spinglass_cluster, df_16S$Taxon)
+
+tax16S_matrix
+# Run Fisher's Exact Test
+fisher.test(tax16S_matrix)
+
+# Total counts per row
+row_totals <- rowSums(tax16S_matrix)
+
+# Run 2x2 Fisher tests for each category
+pvals <- sapply(1:ncol(tax16S_matrix), function(i) {
+  
+  mat_2x2 <- matrix(c(
+    tax16S_matrix[1, i], row_totals[1] - tax16S_matrix[1, i],
+    tax16S_matrix[2, i], row_totals[2] - tax16S_matrix[2, i]
+  ), nrow = 2, byrow = TRUE)
+  
+  fisher.test(mat_2x2)$p.value
+})
+
+# Name results
+names(pvals) <- colnames(tax16S_matrix)
+padj <- p.adjust(pvals, method = "BH")
+
+padj
+
+```
+## RV2 matrix
+```{r}
+sample_order <- rownames(kegg_meta_2w)
+kegg_2w.clr <- kegg_2w.clr[sample_order, ]
+tax16S_2w.clr <- tax16S_2w.clr[sample_order, ]
+its2_2w.clr   <- its2_2w.clr[sample_order, ]
+icr_2w.trns   <- icr_2w.trns[sample_order, ]
+
+blocks_full_icr <- list(
+  kegg   = kegg_2w.clr,
+  tax16S = tax16S_2w.clr,
+  its2   = its2_2w.clr,
+  icr    = as.matrix(icr_2w.trns)
+)
+
+bn <- names(blocks_full_icr)
+rv_matrix <- matrix(0, 4, 4, dimnames = list(bn, bn))
+rv2_matrix <- matrix(0, 4, 4, dimnames = list(bn, bn))
+
+for (i in 1:3) {
+  for (j in (i+1):4) {
+    rv2 <- RV2(blocks_full_icr[[i]], blocks_full_icr[[j]],
+               center = TRUE, impute = FALSE)
+    rv2_matrix[i, j] <- rv2_matrix[j, i] <- rv2
+    cat(sprintf("  %s vs %s: RV2 = %.3f\n", bn[i], bn[j], rv2))
+  }
+}
+
+diag(rv2_matrix) <- 1
+print(round(rv2_matrix, 3))
+
+#----------------------------
+# Plot RV coefficients 
+#----------------------------
+
+# Melt into long format
+rv_long <- melt(rv2_matrix, varnames = c("Block1", "Block2"), value.name = "RV")
+
+# Cluster rows/cols for consistent order
+custom_order <- c("its2", "tax16S", "kegg", "icr")
+rv_long$Block1 <- factor(rv_long$Block1, levels = custom_order)
+rv_long$Block2 <- factor(rv_long$Block2, levels = custom_order)
+
+
+# Define custom color function
+colfunc <- colorRampPalette(c("white", "#F6FFF6", "#b3ffb3", "dodgerblue", "blue", "mediumblue"))
+RV_colors <- colfunc(50)
+
+# Plot
+p_rv <- ggplot(rv_long, aes(Block1, Block2, fill = RV)) +
+  geom_tile(color = "black", linewidth = 0.2) +  # border around squares
+  geom_text(aes(label = sprintf("%.2f", RV)), color = "black", size = 4, fontface = "bold") +
+  scale_fill_gradientn(colors = RV_colors, name = "RV2 coefficient", limits = c(0, 1)) +
+  coord_fixed(ratio = 1, clip = "off") +
+  theme_minimal(base_size = 9) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 12),
+    axis.text.y = element_text(size = 12),
+    panel.grid = element_blank(),
+    legend.position = "right",
+    plot.title = element_text(face = "bold", size = 8, hjust = 0)
+  ) +
+  labs(
+    title = "Inter-block similarity based on adjusted RV coefficients",
+    x = NULL, y = NULL
+  )
+
+p_rv
+#ggsave("../Figures/RV2_kegg_2w_heatmap.pdf")
+
+```
+
